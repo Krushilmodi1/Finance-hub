@@ -213,6 +213,7 @@ try {
         $recurringExpenses = $recStmt->fetchAll();
 
         $userPrefs = !empty($user['preferences_json']) ? json_decode((string)$user['preferences_json'], true) : [];
+        $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
         jsonResponse([
             'success'           => true,
             'branch_verified'   => true,
@@ -223,13 +224,14 @@ try {
                 'watermark_enabled' => (int)($user['watermark_enabled'] ?? 0) === 1,
             ],
             'user'              => [
-                'id'          => $managerId,
-                'full_name'   => $user['full_name'],
-                'username'    => $user['username'],
-                'email'       => $user['email'],
-                'phone'       => $user['phone'],
-                'role'        => $user['role'],
-                'preferences' => is_array($userPrefs) ? $userPrefs : [],
+                'id'               => $managerId,
+                'full_name'        => $user['full_name'],
+                'username'         => $user['username'],
+                'email'            => $user['email'],
+                'phone'            => $user['phone'],
+                'role'             => $user['role'],
+                'auto_privacy_min' => is_array($secPrefs) ? (int)($secPrefs['auto_privacy_min'] ?? 0) : 0,
+                'preferences'      => is_array($userPrefs) ? $userPrefs : [],
             ],
             'branch'             => $branch,
             'period'             => ['month' => $month, 'year' => $year],
@@ -331,13 +333,27 @@ try {
                     jsonResponse(['success' => false, 'message' => 'Invalid or inactive category selected.'], 422);
                 }
 
+                if ($parentId !== null) {
+                    $pChk = $pdo->prepare('SELECT id FROM expenses WHERE id = ? AND business_id = ? AND branch_id = ? LIMIT 1');
+                    $pChk->execute([$parentId, $businessId, $branchId]);
+                    if (!$pChk->fetch()) {
+                        $parentId = null;
+                    }
+                }
+
                 $uploadRes = validateReceiptUpload($_FILES['receipt'] ?? ['error' => UPLOAD_ERR_NO_FILE]);
                 if (!$uploadRes['ok']) {
                     jsonResponse(['success' => false, 'message' => $uploadRes['message']], 422);
                 }
 
-                $notesEnc = $notes !== '' ? fhEncryptString($notes) : null;
-                $notesPlainFallback = ($notes !== '' && $notesEnc === null) ? $notes : null;
+                $notesEnc = null;
+                if ($notes !== '') {
+                    $notesEnc = fhEncryptString($notes);
+                    if ($notesEnc === null) {
+                        jsonResponse(['success' => false, 'message' => 'Encryption service unavailable for confidential notes.'], 500);
+                    }
+                }
+                $notesPlainFallback = null;
 
                 $warnings = fhCheckPotentialDuplicateAndAnomaly(
                     $pdo,
@@ -351,6 +367,20 @@ try {
                 );
 
                 $pdo->beginTransaction();
+                // Prevent accidental rapid duplicate double-submissions within 20 seconds
+                $dupSub = $pdo->prepare(
+                    'SELECT id FROM expenses
+                     WHERE business_id = ? AND branch_id = ? AND category_id = ? AND submitted_by = ?
+                       AND amount = ? AND expense_date = ? AND description = ?
+                       AND created_at >= DATE_SUB(NOW(), INTERVAL 20 SECOND)
+                     LIMIT 1 FOR UPDATE'
+                );
+                $dupSub->execute([$businessId, $branchId, $categoryId, $managerId, $amount, $expDate, $desc]);
+                $dupRow = $dupSub->fetch();
+                if ($dupRow) {
+                    $pdo->rollBack();
+                    jsonResponse(['success' => false, 'message' => 'Duplicate submission detected: claim #' . $dupRow['id'] . ' was already recorded.'], 409);
+                }
                 $ins = $pdo->prepare(
                     "INSERT INTO expenses (business_id, branch_id, category_id, submitted_by, amount, description, vendor_name, notes, notes_enc, receipt_path, receipt_filename, receipt_mime, receipt_hash, is_encrypted, enc_meta_json, status, expense_date, parent_expense_id)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -419,6 +449,11 @@ try {
                 if ($expenseId <= 0 || $amount <= 0 || $categoryId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $expDate) || strlen($desc) < 3) {
                     jsonResponse(['success' => false, 'message' => 'Please complete all required expense fields accurately.'], 422);
                 }
+                $cChk = $pdo->prepare('SELECT id FROM categories WHERE id = ? AND business_id = ? AND is_active = 1 LIMIT 1');
+                $cChk->execute([$categoryId, $businessId]);
+                if (!$cChk->fetch()) {
+                    jsonResponse(['success' => false, 'message' => 'Invalid or inactive category selected.'], 422);
+                }
 
                 $pdo->beginTransaction();
                 $stmt = $pdo->prepare('SELECT * FROM expenses WHERE id = ? AND business_id = ? AND branch_id = ? AND submitted_by = ? FOR UPDATE');
@@ -439,7 +474,14 @@ try {
                     jsonResponse(['success' => false, 'message' => $uploadRes['message']], 422);
                 }
 
-                $notesEnc = $notes !== '' ? fhEncryptString($notes) : null;
+                $notesEnc = null;
+                if ($notes !== '') {
+                    $notesEnc = fhEncryptString($notes);
+                    if ($notesEnc === null) {
+                        $pdo->rollBack();
+                        jsonResponse(['success' => false, 'message' => 'Encryption service unavailable for confidential notes.'], 500);
+                    }
+                }
                 $rPath = $uploadRes['has_file'] ? $uploadRes['receipt_path'] : $existing['receipt_path'];
                 $rName = $uploadRes['has_file'] ? $uploadRes['receipt_filename'] : $existing['receipt_filename'];
                 $rMime = $uploadRes['has_file'] ? $uploadRes['receipt_mime'] : $existing['receipt_mime'];
@@ -528,7 +570,11 @@ try {
                     }
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, password = ? WHERE id = ? AND business_id = ?')
                         ->execute([$fullName, $email, $phone ?: null, fhHashPassword($newPass), $managerId, $businessId]);
-                    fhRevokeOtherSessions($pdo, $managerId, session_id());
+                    $oldSid = session_id();
+                    fhRevokeOtherSessions($pdo, $managerId, $oldSid);
+                    session_regenerate_id(true);
+                    fhRevokeSession($pdo, $oldSid);
+                    fhRegisterUserSession($pdo, $managerId, $businessId, (int)($user['session_timeout_min'] ?? 60));
                 } else {
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ? WHERE id = ? AND business_id = ?')
                         ->execute([$fullName, $email, $phone ?: null, $managerId, $businessId]);

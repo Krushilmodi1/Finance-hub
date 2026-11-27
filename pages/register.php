@@ -376,9 +376,9 @@ $fhPageCss = ['assets/css/auth.css'];
     </div>
 
     <?php require __DIR__ . '/../includes/app_overlays.php'; ?>
-    <script src="../assets/js/theme.js?v=20"></script>
-    <script src="../assets/js/motion.js?v=20"></script>
-    <script src="../assets/js/ui.js?v=20"></script>
+    <script src="../assets/js/theme.js?v=21"></script>
+    <script src="../assets/js/motion.js?v=21"></script>
+    <script src="../assets/js/ui.js?v=21"></script>
     <script>
         function setRegRole(role) {
             document.getElementById('regRoleInput').value = role;

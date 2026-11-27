@@ -59,18 +59,30 @@ function fhComputeTotpAt(string $secretBase32, int $counter): string {
     return str_pad((string)($truncated % 1000000), 6, '0', STR_PAD_LEFT);
 }
 
-function fhVerifyTotp(string $secretBase32, string $code, int $window = 1): bool {
+/**
+ * Verifies a 6-digit TOTP code and prevents single-window replay when $lastUsedSlice is provided.
+ * Returns matched integer time slice on success, or null on failure / replay.
+ */
+function fhVerifyTotpWithSlice(string $secretBase32, string $code, int $window = 1, ?int $lastUsedSlice = null): ?int {
     $cleanCode = preg_replace('/\D/', '', $code);
     if (strlen($cleanCode) !== 6) {
-        return false;
+        return null;
     }
-    $slice = (int)floor(time() / 30);
+    $currentSlice = (int)floor(time() / 30);
     for ($i = -$window; $i <= $window; $i++) {
-        if (hash_equals(fhComputeTotpAt($secretBase32, $slice + $i), $cleanCode)) {
-            return true;
+        $candidateSlice = $currentSlice + $i;
+        if ($lastUsedSlice !== null && $candidateSlice <= $lastUsedSlice) {
+            continue;
+        }
+        if (hash_equals(fhComputeTotpAt($secretBase32, $candidateSlice), $cleanCode)) {
+            return $candidateSlice;
         }
     }
-    return false;
+    return null;
+}
+
+function fhVerifyTotp(string $secretBase32, string $code, int $window = 1): bool {
+    return fhVerifyTotpWithSlice($secretBase32, $code, $window, null) !== null;
 }
 
 function fhBuildOtpAuthUri(string $accountEmail, string $secretBase32, string $issuer = 'Finance Hub'): string {

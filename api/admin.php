@@ -77,7 +77,7 @@ try {
                     b.allocated_amount AS month_allocated
              FROM branches br
              LEFT JOIN users u ON u.id = br.manager_id
-             LEFT JOIN budgets b ON b.branch_id = br.id AND b.month = ? AND b.year = ?
+             LEFT JOIN budgets b ON b.branch_id = br.id AND b.month = ? AND b.year = ? AND b.category_key = 0
              WHERE br.business_id = ?
              ORDER BY br.is_active DESC, br.name ASC"
         );
@@ -450,17 +450,19 @@ try {
         $business['watermark_enabled'] = (int)($user['watermark_enabled'] ?? 0) === 1;
 
         $userPrefs = !empty($user['preferences_json']) ? json_decode((string)$user['preferences_json'], true) : [];
+        $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
         jsonResponse([
             'success' => true,
             'business' => $business,
             'user' => [
-                'id'          => $adminId,
-                'full_name'   => $user['full_name'],
-                'username'    => $user['username'],
-                'email'       => $user['email'],
-                'phone'       => $user['phone'],
-                'role'        => $user['role'],
-                'preferences' => is_array($userPrefs) ? $userPrefs : [],
+                'id'               => $adminId,
+                'full_name'        => $user['full_name'],
+                'username'         => $user['username'],
+                'email'            => $user['email'],
+                'phone'            => $user['phone'],
+                'role'             => $user['role'],
+                'auto_privacy_min' => is_array($secPrefs) ? (int)($secPrefs['auto_privacy_min'] ?? 0) : 0,
+                'preferences'      => is_array($userPrefs) ? $userPrefs : [],
             ],
             'period'             => ['month' => $month, 'year' => $year],
             'summary'            => $summaryPayload,
@@ -788,9 +790,9 @@ try {
                     $mPass  = (string)($input['manager_password'] ?? '');
                     $mUser  = cleanInput($input['manager_username'] ?? '');
 
-                    if (strlen($mName) < 2 || !filter_var($mEmail, FILTER_VALIDATE_EMAIL) || strlen($mPass) < 6) {
+                    if (strlen($mName) < 2 || !filter_var($mEmail, FILTER_VALIDATE_EMAIL) || strlen($mPass) < 8) {
                         $pdo->rollBack();
-                        jsonResponse(['success' => false, 'message' => 'Valid manager name, email, and password (min 6 chars) are required.'], 422);
+                        jsonResponse(['success' => false, 'message' => 'Valid manager name, email, and password (min 8 chars) are required.'], 422);
                     }
 
                     if ($mUser === '') {
@@ -955,6 +957,13 @@ try {
                 if (!$branch) {
                     jsonResponse(['success' => false, 'message' => 'Branch not found.'], 404);
                 }
+                if ($categoryId !== null) {
+                    $cChk = $pdo->prepare('SELECT id FROM categories WHERE id = ? AND business_id = ? LIMIT 1');
+                    $cChk->execute([$categoryId, $businessId]);
+                    if (!$cChk->fetch()) {
+                        jsonResponse(['success' => false, 'message' => 'Selected category not found in your organization.'], 404);
+                    }
+                }
 
                 $pdo->beginTransaction();
                 $prevStmt = $pdo->prepare('SELECT allocated_amount FROM budgets WHERE branch_id = ? AND month = ? AND year = ? AND category_key = ? LIMIT 1');
@@ -1057,6 +1066,13 @@ try {
                 if ($branchId <= 0 || $categoryId <= 0 || strlen($title) < 2 || $amount <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDue)) {
                     jsonResponse(['success' => false, 'message' => 'Complete all recurring schedule details accurately.'], 422);
                 }
+                $brOwn = $pdo->prepare('SELECT id FROM branches WHERE id = ? AND business_id = ? LIMIT 1');
+                $brOwn->execute([$branchId, $businessId]);
+                $catOwn = $pdo->prepare('SELECT id FROM categories WHERE id = ? AND business_id = ? LIMIT 1');
+                $catOwn->execute([$categoryId, $businessId]);
+                if (!$brOwn->fetch() || !$catOwn->fetch()) {
+                    jsonResponse(['success' => false, 'message' => 'Selected branch or category does not belong to your organization.'], 404);
+                }
 
                 if ($recId > 0) {
                     $pdo->prepare(
@@ -1150,8 +1166,8 @@ try {
                 if (!in_array($role, ['admin', 'branch_manager'], true)) {
                     $role = 'branch_manager';
                 }
-                if (strlen($fullName) < 2 || strlen($username) < 3 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
-                    jsonResponse(['success' => false, 'message' => 'Full name, username (3+ chars), valid email, and password (6+ chars) are required.'], 422);
+                if (strlen($fullName) < 2 || strlen($username) < 3 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) {
+                    jsonResponse(['success' => false, 'message' => 'Full name, username (3+ chars), valid email, and password (8+ chars) are required.'], 422);
                 }
 
                 $pdo->beginTransaction();
@@ -1235,12 +1251,13 @@ try {
                 }
 
                 if ($newPass !== '') {
-                    if (strlen($newPass) < 6) {
+                    if (strlen($newPass) < 8) {
                         $pdo->rollBack();
-                        jsonResponse(['success' => false, 'message' => 'New password must be at least 6 characters.'], 422);
+                        jsonResponse(['success' => false, 'message' => 'New password must be at least 8 characters.'], 422);
                     }
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, branch_id = ?, password = ? WHERE id = ? AND business_id = ?')
                         ->execute([$fullName, $email, $phone ?: null, $branchId, fhHashPassword($newPass), $targetId, $businessId]);
+                    fhRevokeAllUserSessions($pdo, $targetId);
                 } else {
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, branch_id = ? WHERE id = ? AND business_id = ?')
                         ->execute([$fullName, $email, $phone ?: null, $branchId, $targetId, $businessId]);
@@ -1265,6 +1282,9 @@ try {
                 }
                 $newState = (int)$target['is_active'] === 1 ? 0 : 1;
                 $pdo->prepare('UPDATE users SET is_active = ? WHERE id = ? AND business_id = ?')->execute([$newState, $targetId, $businessId]);
+                if ($newState === 0) {
+                    fhRevokeAllUserSessions($pdo, $targetId);
+                }
                 logActivity($pdo, $businessId, $adminId, $newState ? 'activate_user' : 'deactivate_user', 'user', $targetId, $target['full_name']);
                 jsonResponse(['success' => true, 'message' => 'User ' . ($newState ? 'activated' : 'deactivated') . '.']);
             }
@@ -1294,9 +1314,9 @@ try {
                 $pdo->beginTransaction();
 
                 if ($newPass !== '') {
-                    if (strlen($newPass) < 6) {
+                    if (strlen($newPass) < 8) {
                         $pdo->rollBack();
-                        jsonResponse(['success' => false, 'message' => 'New password must be at least 6 characters.'], 422);
+                        jsonResponse(['success' => false, 'message' => 'New password must be at least 8 characters.'], 422);
                     }
                     $pChk = $pdo->prepare('SELECT password FROM users WHERE id = ? LIMIT 1');
                     $pChk->execute([$adminId]);
@@ -1307,7 +1327,11 @@ try {
                     }
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, password = ? WHERE id = ?')
                         ->execute([$fullName, $email, $phone ?: null, fhHashPassword($newPass), $adminId]);
-                    fhRevokeOtherSessions($pdo, $adminId, session_id());
+                    $oldSid = session_id();
+                    fhRevokeOtherSessions($pdo, $adminId, $oldSid);
+                    session_regenerate_id(true);
+                    fhRevokeSession($pdo, $oldSid);
+                    fhRegisterUserSession($pdo, $adminId, $businessId, (int)($user['session_timeout_min'] ?? 60));
                 } else {
                     $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ? WHERE id = ?')
                         ->execute([$fullName, $email, $phone ?: null, $adminId]);

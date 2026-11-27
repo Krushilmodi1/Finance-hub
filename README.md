@@ -31,7 +31,8 @@ A multi-branch expense tracking, approval workflow, budget governance, and encry
   <a href="#system-workflow">Workflow</a> &bull;
   <a href="#architecture">Architecture</a> &bull;
   <a href="#security-architecture">Security</a> &bull;
-  <a href="#installation-and-setup">Setup</a>
+  <a href="#installation-and-setup">Setup</a> &bull;
+  <a href="#login-credentials--account-recovery">Demo Access</a>
 </p>
 
 </div>
@@ -49,11 +50,11 @@ A multi-branch expense tracking, approval workflow, budget governance, and encry
 7. [Architecture](#architecture)
 8. [Project Structure](#project-structure)
 9. [Installation and Setup](#installation-and-setup)
-10. [Security Architecture](#security-architecture)
-11. [Verification and Project Status](#verification-and-project-status)
-12. [Roadmap](#roadmap)
-13. [Contributing](#contributing)
-14. [License](#license)
+10. [Login Credentials & Account Recovery](#login-credentials--account-recovery)
+11. [Security Architecture](#security-architecture)
+12. [Verification and Project Status](#verification-and-project-status)
+13. [Roadmap](#roadmap)
+14. [Contributing](#contributing)
 
 ---
 
@@ -347,8 +348,8 @@ flowchart TB
 
 ```text
 expense-management/
-├── .gitignore                        # Excludes config.local.php, *.key, .env, uploads/*.enc, logs
-├── .htaccess                         # Apache hardening: blocks includes/, database/, *.sql, config.local.php
+├── .gitignore                        # Excludes config.local.php, *.key, *.enc, backups, vault, sessions
+├── .htaccess                         # Apache hardening: blocks includes/, database/, cli/, *.sql, *.key, *.enc
 ├── index.php                         # Public Liquid Glass landing experience & feature overview
 ├── README.md                         # Project documentation
 │
@@ -356,14 +357,17 @@ expense-management/
 │   ├── admin.php                     # Admin workspace API (approvals, reversals, branches, budgets, invites, audit)
 │   ├── manager.php                   # Branch manager API (drafts, claims, resubmit, branch summary)
 │   ├── preferences.php               # Persists Appearance Studio settings & Bento layout to users.preferences_json
-│   ├── receipt.php                   # Authenticates & decrypts AES-256-GCM receipts for preview/download
+│   ├── receipt.php                   # Authenticates & decrypts AES-256-GCM receipts from external vault / uploads
 │   ├── reports.php                   # Formula-safe CSV & watermarked HTML printable financial reports
-│   └── security.php                  # 2FA setup/disable, recovery codes, active session revocation, policies
+│   └── security.php                  # 2FA setup/disable, recovery codes, active sessions, auto-privacy & policies
 │
 ├── assets/
 │   ├── css/                          # tokens.css, components.css, dashboard.css, landing.css, auth.css
 │   ├── js/                           # main.js, theme.js, charts.js, command-palette.js, motion.js, ui.js
 │   └── wallpapers/                   # 6 local atmospheric backdrops (alpine-dawn, arctic-mist, ocean-horizon, etc.)
+│
+├── cli/
+│   └── seed_demo.php                 # CLI-only isolated demo DB seeder (refuses HTTP & APP_ENV='production')
 │
 ├── database/
 │   ├── schema.sql                    # Complete 14-table InnoDB schema (fresh installations)
@@ -397,7 +401,7 @@ expense-management/
     └── .htaccess                     # Denies direct Apache access to uploaded encrypted *.enc blobs
 ```
 
-> **Untracked Runtime & Secret Files:** `includes/config.local.php`, `uploads/*.enc`, and the external AES-256-GCM `master.key` (stored outside the project directory in `<parent>/financehub_secrets/master.key` or `FINANCEHUB_KEY_FILE`) are intentionally excluded via `.gitignore` and never committed to source control.
+> **Untracked Runtime & Secret Files:** `includes/config.local.php`, `uploads/*.enc`, offline SQL backups, and the external `financehub_secrets/` directory (containing `master.key` and encrypted `vault/` receipt blobs outside the public webroot) are excluded via `.gitignore` and never committed to source control.
 
 ---
 
@@ -463,10 +467,55 @@ No hardcoded default administrator credentials are shipped in `database/schema.s
 
 ### 3. Production Deployment Checklist
 
-- **Enforce HTTPS (TLS 1.2/1.3):** Terminate TLS at Apache/Nginx, redirect HTTP → HTTPS, and enable HSTS (`Strict-Transport-Security`). Session cookies automatically set `Secure` when HTTPS is active (`includes/config.php`).
+- **Set Production Environment:** Define `APP_ENV` as `'production'` inside `includes/config.local.php` so development/demo CLI tools refuse execution.
+- **Enforce HTTPS (TLS 1.2/1.3):** Terminate TLS at Apache/Nginx, redirect HTTP → HTTPS, and ensure HSTS (`Strict-Transport-Security`) and `upgrade-insecure-requests` activate cleanly over HTTPS (`includes/security.php`). Session cookies automatically mark `Secure` when HTTPS is active (`includes/config.php`).
 - **Use a Dedicated Least-Privilege DB User:** Avoid `root` in `includes/config.local.php`; grant only the permissions required on `expense_management`.
-- **Pin `FINANCEHUB_KEY_FILE`:** Store the AES-256-GCM master key in a root/service-owned directory strictly outside the public webroot (`chmod 600` on Linux) and include it in encrypted offline backups. Note: losing `master.key` makes existing `uploads/*.enc`, `notes_enc`, and `totp_secret_enc` permanently unrecoverable.
-- **Verify Web Server Blocks:** Confirm `.htaccess` / `AllowOverride` (or equivalent Nginx `location` deny rules) block direct HTTP requests to `/includes/`, `/database/`, `*.sql`, `includes/config.local.php`, and `/uploads/*.enc`.
+- **Pin Outside-Webroot Secrets & Vault:** Configure `FINANCEHUB_KEY_FILE` and `FINANCEHUB_VAULT_DIR` in a service-owned directory outside the public webroot (`chmod 600` / `0700` on Linux) and include them in encrypted offline backups. Note: losing `master.key` makes existing encrypted receipts, `notes_enc`, and `totp_secret_enc` permanently unrecoverable.
+- **Verify Web Server Blocks:** Confirm `.htaccess` / `AllowOverride` (or equivalent Nginx `location` deny rules) block direct HTTP requests to `/includes/`, `/database/`, `/cli/`, `/financehub_secrets/`, `*.sql`, `*.key`, `*.enc`, `includes/config.local.php`, and `/uploads/*`.
+
+---
+
+## Login Credentials & Account Recovery
+
+This section documents how to sign into an **isolated local demonstration workspace** for evaluation and how to safely store and recover real account access.
+
+### Isolated Local Demonstration Credentials
+
+The repository includes a CLI-only local demonstration seeder ([`cli/seed_demo.php`](cli/seed_demo.php)) that populates a **separate local database (`expense_management_demo`)** containing synthetic records (`Meridian Demo Group`). It refuses HTTP browser execution and refuses to run when `APP_ENV` is `'production'`.
+
+```powershell
+# 1. Seed the separate local demonstration database (never touches production records)
+php cli/seed_demo.php
+
+# 2. Point includes/config.local.php at the demo DB when testing demo logins:
+#    define('DB_NAME', 'expense_management_demo');
+```
+
+| Role | Email / Username | Password | Additional Login Field | Environment Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **Administrator** | `admin@example.test` (`demo_admin`) | `FinanceHub-Local-Admin-2026!` | — | Isolated local demo (`expense_management_demo`) |
+| **Branch Manager** | `manager@example.test` (`demo_manager`) | `FinanceHub-Local-Manager-2026!` | Branch Key: `DEMO-01` | Isolated local demo (`expense_management_demo`) |
+
+> **Important Security Notice:** These are intentionally public local-only demonstration credentials. **Never** create these accounts in a production database, never commit real user passwords, and keep real organizations on a separate database (`expense_management`) with `APP_ENV = 'production'`.
+
+### Saving Real Account Credentials Securely
+
+For actual Finance Hub deployments, record the following in a **private password manager** (such as Bitwarden, 1Password, or KeePassXC)—never inside repository files or shared notes:
+
+- **Finance Hub Login URL** (e.g., `https://expenses.yourcompany.example/pages/login.php`)
+- **Registered Work Email / Username** (and assigned **Branch Key** for branch managers)
+- **Unique Finance Hub Password** (stored hashed via Argon2id; distinct from your Gmail / Microsoft / Google account password)
+- **One-Time 2FA Recovery Codes** generated when enrolling RFC 6238 two-factor authentication
+
+> If your organization email uses a Gmail or Google Workspace address, remember that your **Finance Hub application password** and your **Google account password** are completely separate credentials. Never store email mailbox credentials in PHP source code or Git.
+
+### Account Recovery Procedures
+
+| Scenario | Available Recovery Path | Technical Notes & Limitations |
+| :--- | :--- | :--- |
+| **Lost 2FA Authenticator Device** | Sign in with password and enter one of your **8 single-use recovery codes** on the 2FA screen (`pages/login.php`). | Each recovery code is BCrypt-hashed in `users.recovery_codes_hash` and permanently invalidated immediately after single use. |
+| **Forgotten Branch Manager Password** | Ask an **Organization Administrator** to reset the password under **Managers & Invites** (`api/admin.php`). | Updating a manager's password automatically revokes all active sessions for that user in `user_sessions`. |
+| **Forgotten Self-Hosted Admin Password** | Automated self-service email password reset is **not implemented** because outbound SMTP delivery is not configured in the base XAMPP stack. | Self-hosted owners with direct CLI/DB access can rotate a forgotten admin hash cleanly using PHP `fhHashPassword()` via local CLI without exposing plaintext credentials in logs. |
 
 ---
 
@@ -476,22 +525,33 @@ Finance Hub documents exact implemented controls and honest threat boundaries ra
 
 ### Authentication & Access Governance
 
-- **Password Hashing:** `PASSWORD_ARGON2ID` (`fhHashPassword`) with automatic `password_needs_rehash()` upgrades on sign-in.
-- **Brute-Force Rate Limiting:** Sliding **15-minute lockout window** backed by `login_attempts` in MySQL (`includes/security.php`).
-- **Two-Factor Authentication (Optional):** RFC 6238 HMAC-SHA1 6-digit TOTP codes (`includes/totp.php`) paired with **8 single-use BCrypt recovery codes**; TOTP secrets are stored encrypted (`totp_secret_enc`).
-- **Session Lifecycle Control:** Server-tracked sessions in `user_sessions` enforce configurable idle timeouts, a **12-hour maximum lifetime**, active device inspection, and one-click revocation of other sessions.
+- **Password Hashing:** `PASSWORD_ARGON2ID` (`fhHashPassword`) with minimum 8-character policy on registration/updates and transparent `password_needs_rehash()` upgrades on sign-in.
+- **Brute-Force Rate Limiting & Progressive Jitter:** Sliding **15-minute lockout window** backed by `login_attempts` (`includes/security.php`) protects password sign-in, Step-2 2FA challenge attempts (`2fa:<uid>`), and 2FA setup/disable calls (`sec2fa:<uid>`), paired with timing jitter on failed authentication.
+- **Two-Factor Authentication (Optional):** RFC 6238 HMAC-SHA1 6-digit TOTP codes (`includes/totp.php`) with single-window slice replay prevention (`last_totp_slice`), 8 single-use BCrypt recovery codes, encrypted secret storage (`totp_secret_enc`), and password re-verification before disabling 2FA.
+- **Session Lifecycle Control:** `HttpOnly`, `SameSite=Lax`, HTTPS-`Secure` cookies (`FINANCEHUB_SID`), session ID regeneration on login, 2FA state transitions, and own-password updates; server-tracked `user_sessions` enforcing configurable idle timeouts (`15–720 min`), 12-hour max lifetime, active session inspection, and automatic session revocation upon password reset or account deactivation.
 - **Invitation Integrity:** Manager onboarding requires cryptographically random invitation tokens stored as `SHA-256` hashes in `manager_invitations` with explicit expiration and revocation timestamps. Bare branch codes do not grant registration access.
-- **CSRF & Spreadsheet Hardening:** Synchronizer CSRF tokens verified on mutating requests (`includes/auth.php`), plus formula-injection prefix neutralization (`fhCsvSafeCell`) on CSV exports (`api/reports.php`).
+- **CSRF, Upload & Transaction Integrity:** Synchronizer CSRF tokens on mutating endpoints, `FOR UPDATE` database transactions on approvals/reversals/edits, 20-second duplicate-submission guard, server-derived tenant/branch isolation on category and recurring references, magic-byte + `getimagesizefromstring()` receipt validation, and CSV formula neutralization (`fhCsvSafeCell`).
 
 ### Encryption & Privacy Boundaries (Honest Scope)
 
 | Protection Layer | Status | Scope & Technical Reality |
 | :--- | :--- | :--- |
-| **At Rest (`includes/crypto.php`)** | **Implemented** | Receipt binaries (`uploads/*.enc`), confidential notes (`expenses.notes_enc`), and TOTP secrets (`users.totp_secret_enc`) are authenticated-encrypted using **OpenSSL `AES-256-GCM`** with per-record random IVs and 16-byte authentication tags. Keys reside outside webroot. |
-| **In Transit** | **Environment-Dependent** | Local `http://localhost` XAMPP runs over loopback HTTP. Production deployments **must** enable TLS 1.2/1.3 (HTTPS). |
-| **End-to-End Encryption (E2EE)** | **Not Claimed** | Server-side encryption is **not** zero-knowledge E2EE: the PHP application decrypts receipts and notes on behalf of authorized workspace users for approval review, watermarking, and reporting. |
-| **Visual Privacy & Watermarks** | **Deterrence Only** | Topbar **Privacy Masking** blurs monetary figures via CSS until hovered (shoulder-surfing convenience). Optional watermarks and `user-select: none` discourage casual copying, but **cannot prevent** OS screenshots, screen capture, or dev-tools inspection by an authorized logged-in user. |
-| **Recurring Reminders** | **Access-Triggered** | Due recurring expenses are evaluated when users access the workspace (`evaluateDueRecurringReminders`); no background OS cron daemon is installed by default. |
+| **At Rest (`includes/crypto.php`)** | **Implemented** | Receipt binaries (`financehub_secrets/vault/*.enc` outside webroot + legacy `uploads/*.enc`), confidential notes (`expenses.notes_enc`), and TOTP secrets (`users.totp_secret_enc`) are authenticated-encrypted using **OpenSSL `AES-256-GCM`** with per-record random IVs, 16-byte authentication tags, key IDs (`FH_KEY_ID`), and `FINANCEHUB_KEYRING` key-rotation support. Upload & confidential note encryption fail closed rather than silently writing plaintext. |
+| **In Transit** | **Environment-Dependent** | Local `http://localhost` XAMPP runs over loopback HTTP. Production deployments **must** terminate TLS 1.2/1.3 (HTTPS); when HTTPS is active, `includes/security.php` emits HSTS (`Strict-Transport-Security`) and `upgrade-insecure-requests`. |
+| **End-to-End Encryption (E2EE)** | **Not Claimed** | Full zero-knowledge browser E2EE is **not** implemented in the shared accounting engine because administrators require server-side budget math, duplicate receipt hashing, watermarking, and CSV/print reporting across branches. Finance Hub instead relies on HTTPS in transit + server-side AES-256-GCM at rest + strict authorization. |
+| **Visual Privacy & Auto-Masking** | **Deterrence & Convenience** | Topbar **Privacy Masking** and configurable **Auto Privacy Mask on Inactivity** (`auto_privacy_min`) blur displayed monetary figures until hovered or toggled off. These prevent casual shoulder-surfing rather than acting as cryptographic access control. |
+| **Copy Deterrence & Watermarks** | **Deterrence Only** | When enabled by an administrator, `.sensitive-copy-guard` and `#receiptModalBody` restrict ordinary selection, dragging, context menu, and `Ctrl+C` (displaying `"Protected content — This information is confidential."`) while excluding form inputs and authorized report exports. Browser rules **cannot prevent** OS screenshots, screen capture, or dev-tools inspection by an authorized user. |
+| **Recurring Reminders** | **Access-Triggered** | Due recurring expenses are evaluated when users access the workspace (`api/admin.php`); no background OS cron daemon or external SMTP mailer is installed by default. |
+
+### Backup & Disaster Recovery Procedures
+
+1. **Database Backups:** Export schema and transactional rows using `mysqldump` (and store archives outside the webroot or encrypted offline):
+   ```powershell
+   & "C:\xampp\mysql\bin\mysqldump.exe" -h 127.0.0.1 -P 3306 -u root --single-transaction expense_management > C:\secure-backups\financehub_db_$(Get-Date -Format 'yyyyMMdd').sql
+   ```
+2. **Encryption Key & Vault Backups (Critical):** Back up both `<parent>/financehub_secrets/master.key` (or `FINANCEHUB_KEY_FILE`) and the encrypted vault (`<parent>/financehub_secrets/vault/` plus any `uploads/*.enc`) separately in encrypted offline storage. **Losing `master.key` permanently renders existing encrypted receipts, notes, and TOTP secrets unrecoverable.**
+3. **Isolated Restore Testing:** Periodically restore backups into an isolated scratch database (`expense_management_restore_test`) and verify row totals, foreign keys, and receipt decryption before relying on them for recovery.
+4. **Incident Response:** If credentials or keys are suspected compromised, immediately revoke active sessions in **Security & 2FA**, rotate compromised passwords and DB credentials, rotate `master.key` / `FINANCEHUB_KEYRING`, and review **Audit Trail** logs.
 
 ---
 
@@ -501,21 +561,21 @@ The repository reflects active local engineering verification across backend API
 
 | Component / Area | Development Status | Verified Locally In This Environment |
 | :--- | :--- | :--- |
-| **Multi-Tenant Auth, Invites & RBAC** | Implemented | PHP syntax checks (`php -l`) and local E2E verification covering Admin/Manager isolation & SHA-256 invites |
-| **Expense Lifecycle, Reversals & Bulk Approve** | Implemented | Verified against MariaDB InnoDB (`schema.sql` + `migrate_v2.sql`), strict & `allow_override` policies |
-| **AES-256-GCM Receipt Vault & Watermarked Viewer** | Implemented | Encrypted upload storage (`uploads/*.enc`), `.htaccess` direct-access block, authenticated streaming (`api/receipt.php`) |
-| **RFC 6238 TOTP & Session Management** | Implemented | Verified TOTP secret encryption, recovery code verification, idle timeout & session revocation |
-| **Liquid Glass UI, Themes, Charts & Mobile** | Implemented | Verified in live Chromium browser across Light/Dark themes, desktop (`1440×840`) & mobile (`390×844`) viewports |
-| **Safe Configuration Example** | Implemented | Added `includes/config.local.example.php` and `.gitignore` exclusion rules for local credentials/keys |
+| **Multi-Tenant Auth, 2FA Rate Limit & RBAC** | Implemented | PHP syntax checks (`php -l`), local E2E verification, Admin/Manager isolation, TOTP replay & rate-limit checks |
+| **Expense Lifecycle, Reversals & Idempotency** | Implemented | Verified against MariaDB InnoDB, strict & `allow_override` policies, duplicate-submit & cross-tenant ID checks |
+| **AES-256-GCM Outside-Webroot Vault** | Implemented | Encrypted storage (`financehub_secrets/vault/` + `uploads/` compatibility), magic-byte validation, fail-closed upload |
+| **Privacy Masking, Auto-Lock & Copy Deterrence** | Implemented | Verified inactivity auto-masking, selective copy-deterrence warning toast, and watermarked receipt/report previews |
+| **Isolated Demo Seeder (`cli/seed_demo.php`)** | Implemented | Verified isolated `expense_management_demo` seeding, credential verification, and refusal when `APP_ENV='production'` |
+| **Liquid Glass UI, Themes, Charts & Mobile** | Implemented | Before-and-after live Chromium checks across Light/Dark themes, desktop (`1440×840`), tablet (`820×1024`) & mobile (`390×844`) |
 
 ---
 
 ## Roadmap
 
 - [ ] **Automated Recurring Cron Runner:** Optional CLI PHP script (`cli/process_recurring.php`) for unattended Windows Task Scheduler / Linux `cron` reminder dispatch.
+- [ ] **Outbound SMTP Password Reset Infrastructure:** Optional private SMTP transport for self-service email password reset tokens when mail relay credentials are configured.
 - [ ] **Mid-Viewport Topbar Wrapping (`1280px`):** Refine flex breakpoints in `assets/css/dashboard.css` so dense topbar actions wrap gracefully between `1024px` and `1340px`.
 - [ ] **Automated CI Lint & Schema Check:** Add GitHub Actions workflow running `php -l` and MySQL schema migration smoke tests on pull requests.
-- [ ] **Explicit Open-Source License:** Select and commit a formal `LICENSE` file in the repository root.
 
 ---
 
@@ -525,17 +585,10 @@ Contributions focused on bug fixes, accessibility improvements, security hardeni
 
 1. Fork the repository and create a topic branch (`git checkout -b fix/short-description`).
 2. Keep changes strictly within native HTML5, CSS3, Vanilla JS, PHP 8.2+, and MySQL/MariaDB—do not introduce external frontend frameworks or Node build dependencies.
-3. Never commit `includes/config.local.php`, `*.key`, `.env`, or uploaded test artifacts.
+3. Never commit `includes/config.local.php`, `*.key`, `*.enc`, `.env`, database backups, or uploaded test artifacts.
 4. Run `php -l` across modified PHP files and verify impacted workflows locally against XAMPP before opening a pull request.
 
----
-
-## License
-
-**No `LICENSE` file is currently present in this repository.** Unless and until an explicit open-source license file is added by the repository owner, standard copyright applies and all rights are reserved by the author(s).
-
----
-
 <div align="center">
+  <br />
   <sub>Built with pure PHP, MySQL/MariaDB, CSS3, and Vanilla JavaScript &mdash; <strong>Finance Hub</strong></sub>
 </div>

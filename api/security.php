@@ -44,10 +44,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     );
     $logStmt->execute([$businessId, $userId, $user['role']]);
 
+    $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
+    $autoPrivacyMin = is_array($secPrefs) && isset($secPrefs['auto_privacy_min']) ? (int)$secPrefs['auto_privacy_min'] : 0;
+
     jsonResponse([
         'success'            => true,
         'totp_enabled'       => (int)($user['totp_enabled'] ?? 0) === 1,
         'session_timeout_min'=> (int)($user['session_timeout_min'] ?? 60),
+        'auto_privacy_min'   => $autoPrivacyMin,
         'overspend_policy'   => $user['overspend_policy'] ?? 'allow_override',
         'copy_deterrence'    => (int)($user['copy_deterrence'] ?? 0) === 1,
         'watermark_enabled'  => (int)($user['watermark_enabled'] ?? 0) === 1,
@@ -76,12 +80,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         case 'confirm_totp_enable': {
+            $rate2fa = fhCheckLoginRateLimit($pdo, 'sec2fa:' . $userId);
+            if (!$rate2fa['allowed']) {
+                jsonResponse(['success' => false, 'message' => 'Too many 2FA verification attempts. Wait 15 minutes before retrying.'], 429);
+            }
             $secret = (string)($_SESSION['pending_totp_secret'] ?? '');
             $code = cleanInput($input['code'] ?? '');
             if ($secret === '') {
                 jsonResponse(['success' => false, 'message' => 'Setup session expired. Generate a new 2FA key first.'], 400);
             }
-            if (!fhVerifyTotp($secret, $code)) {
+            $matchedSlice = fhVerifyTotpWithSlice($secret, $code);
+            fhRecordLoginAttempt($pdo, 'sec2fa:' . $userId, $matchedSlice !== null);
+            if ($matchedSlice === null) {
                 jsonResponse(['success' => false, 'message' => 'Verification code did not match. Ensure your device clock is synchronized.'], 422);
             }
             $encSecret = fhEncryptString($secret);
@@ -89,9 +99,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 jsonResponse(['success' => false, 'message' => 'Encryption service unavailable to store 2FA secret.'], 500);
             }
             $recovery = fhGenerateRecoveryCodes(8);
-            $pdo->prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled = 1, recovery_codes_hash = ? WHERE id = ? AND business_id = ?')
-                ->execute([$encSecret, json_encode($recovery['hashes']), $userId, $businessId]);
+            $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
+            if (!is_array($secPrefs)) {
+                $secPrefs = [];
+            }
+            $secPrefs['last_totp_slice'] = $matchedSlice;
+            $pdo->prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled = 1, recovery_codes_hash = ?, security_prefs_json = ? WHERE id = ? AND business_id = ?')
+                ->execute([$encSecret, json_encode($recovery['hashes']), json_encode($secPrefs, JSON_UNESCAPED_UNICODE), $userId, $businessId]);
             unset($_SESSION['pending_totp_secret']);
+
+            fhRevokeSession($pdo, $currentSid);
+            session_regenerate_id(true);
+            fhRegisterUserSession($pdo, $userId, $businessId, (int)($user['session_timeout_min'] ?? 60));
 
             fhAudit($pdo, $businessId, $userId, 'enable_2fa', 'user', $userId, 'Enabled TOTP two-factor authentication');
             jsonResponse([
@@ -102,15 +121,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         case 'disable_totp': {
+            $rateDis = fhCheckLoginRateLimit($pdo, 'sec2fa:' . $userId);
+            if (!$rateDis['allowed']) {
+                jsonResponse(['success' => false, 'message' => 'Too many failed password attempts. Wait 15 minutes before retrying.'], 429);
+            }
             $curPass = (string)($input['current_password'] ?? '');
             $uRowStmt = $pdo->prepare('SELECT password FROM users WHERE id = ? LIMIT 1');
             $uRowStmt->execute([$userId]);
             $uRow = $uRowStmt->fetch();
-            if (!$uRow || !password_verify($curPass, (string)$uRow['password'])) {
+            $okPwd = $uRow && password_verify($curPass, (string)$uRow['password']);
+            fhRecordLoginAttempt($pdo, 'sec2fa:' . $userId, $okPwd);
+            if (!$okPwd) {
+                fhAudit($pdo, $businessId, $userId, 'disable_2fa', 'user', $userId, 'Failed password check while disabling 2FA', 'failure');
                 jsonResponse(['success' => false, 'message' => 'Current password verification failed.'], 403);
             }
             $pdo->prepare('UPDATE users SET totp_secret_enc = NULL, totp_enabled = 0, recovery_codes_hash = NULL WHERE id = ? AND business_id = ?')
                 ->execute([$userId, $businessId]);
+            fhRevokeSession($pdo, $currentSid);
+            session_regenerate_id(true);
+            fhRegisterUserSession($pdo, $userId, $businessId, (int)($user['session_timeout_min'] ?? 60));
             fhAudit($pdo, $businessId, $userId, 'disable_2fa', 'user', $userId, 'Disabled TOTP two-factor authentication');
             jsonResponse(['success' => true, 'message' => 'Two-factor authentication disabled.']);
         }
@@ -122,9 +151,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         case 'update_security_settings': {
-            $timeout = max(15, min(720, (int)($input['session_timeout_min'] ?? 60)));
-            $pdo->prepare('UPDATE users SET session_timeout_min = ? WHERE id = ? AND business_id = ?')
-                ->execute([$timeout, $userId, $businessId]);
+            $timeout = max(15, min(720, (int)($input['session_timeout_min'] ?? ($user['session_timeout_min'] ?? 60))));
+            $autoPrivacyMin = in_array((int)($input['auto_privacy_min'] ?? 0), [0, 2, 5, 10, 15], true)
+                ? (int)($input['auto_privacy_min'] ?? 0)
+                : 0;
+            $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
+            if (!is_array($secPrefs)) {
+                $secPrefs = [];
+            }
+            $secPrefs['auto_privacy_min'] = $autoPrivacyMin;
+
+            $pdo->prepare('UPDATE users SET session_timeout_min = ?, security_prefs_json = ? WHERE id = ? AND business_id = ?')
+                ->execute([$timeout, json_encode($secPrefs, JSON_UNESCAPED_UNICODE), $userId, $businessId]);
             $_SESSION['idle_limit_sec'] = $timeout * 60;
 
             if ($user['role'] === 'admin') {

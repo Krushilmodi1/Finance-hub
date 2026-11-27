@@ -230,8 +230,13 @@ function validateReceiptUpload(array $file): array {
         return ['ok' => false, 'message' => 'Receipt file must be between 1 byte and 5 MB.'];
     }
 
+    $rawBytes = @file_get_contents($file['tmp_name']);
+    if ($rawBytes === false || $rawBytes === '') {
+        return ['ok' => false, 'message' => 'Unable to read uploaded receipt payload.'];
+    }
+
     $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
+    $mime = $finfo->buffer($rawBytes);
     $allowed = [
         'image/jpeg'      => 'jpg',
         'image/png'       => 'png',
@@ -247,36 +252,40 @@ function validateReceiptUpload(array $file): array {
         return ['ok' => false, 'message' => 'Server upload directory could not be initialized.'];
     }
 
-    $rawBytes = @file_get_contents($file['tmp_name']);
-    if ($rawBytes === false) {
-        return ['ok' => false, 'message' => 'Unable to read uploaded receipt payload.'];
+    // Verify genuine file payload structure matching declared MIME type (blocks polyglot / spoofed executables)
+    if ($mime === 'application/pdf') {
+        if (!str_starts_with(ltrim($rawBytes), '%PDF-')) {
+            return ['ok' => false, 'message' => 'Uploaded PDF signature failed verification.'];
+        }
+    } else {
+        $imgInfo = @getimagesizefromstring($rawBytes);
+        $validImgMimes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!$imgInfo || empty($imgInfo['mime']) || !in_array($imgInfo['mime'], $validImgMimes, true) || $imgInfo[0] < 1 || $imgInfo[1] < 1) {
+            return ['ok' => false, 'message' => 'Uploaded image payload failed verification.'];
+        }
     }
 
     $receiptHash = hash('sha256', $rawBytes);
     $baseName = 'rcpt_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $allowed[$mime];
     $encrypted = fhEncryptBytes($rawBytes);
 
-    if ($encrypted !== null) {
-        $storedName = $baseName . '.enc';
-        $destPath = UPLOAD_DIR . $storedName;
-        if (@file_put_contents($destPath, $encrypted['ciphertext']) === false) {
-            return ['ok' => false, 'message' => 'Could not store encrypted receipt file.'];
-        }
-        $isEncrypted = 1;
-        $encMetaJson = json_encode([
-            'iv'     => $encrypted['iv'],
-            'tag'    => $encrypted['tag'],
-            'key_id' => $encrypted['key_id'],
-        ]);
-    } else {
-        $storedName = $baseName;
-        $destPath = UPLOAD_DIR . $storedName;
-        if (!move_uploaded_file($file['tmp_name'], $destPath)) {
-            return ['ok' => false, 'message' => 'Could not save uploaded receipt file.'];
-        }
-        $isEncrypted = 0;
-        $encMetaJson = null;
+    if ($encrypted === null) {
+        return ['ok' => false, 'message' => 'Encryption service unavailable — confidential receipts cannot be stored unencrypted.'];
     }
+
+    $vaultDir = fhVaultDir();
+    $storedName = $baseName . '.enc';
+    $destPath = $vaultDir . DIRECTORY_SEPARATOR . $storedName;
+    if (@file_put_contents($destPath, $encrypted['ciphertext']) === false) {
+        return ['ok' => false, 'message' => 'Could not store encrypted receipt in private vault.'];
+    }
+    @chmod($destPath, 0600);
+    $isEncrypted = 1;
+    $encMetaJson = json_encode([
+        'iv'     => $encrypted['iv'],
+        'tag'    => $encrypted['tag'],
+        'key_id' => $encrypted['key_id'],
+    ]);
 
     $originalName = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename((string)$file['name']));
 

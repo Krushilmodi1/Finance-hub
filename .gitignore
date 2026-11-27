@@ -1,13 +1,21 @@
-# Local configuration & secrets (never commit environment overrides or keys)
+# Local configuration, keys & private vault (never commit environment overrides or secrets)
 includes/config.local.php
 *.key
+*.enc
 .env
+.env.*
+financehub_secrets/
 
 # Uploaded encrypted receipts & runtime files (keep .htaccess rule)
 uploads/*
 !uploads/.htaccess
 
-# Logs, temporary backups & OS artifacts
+# Database backups, dumps, sessions, temporary & OS artifacts
+backup*.sql
+*.dump
+*.sql.gz
+sessions/
+*.sess
 *.log
 *.bak
 *.tmp

@@ -62,8 +62,8 @@ $fhUserPrefsJson = $fhUserPrefsJson ?? 'null';
     window.__FH_ASSET_PREFIX__ = <?= json_encode($fhAssetPrefix) ?>;
 })();
 </script>
-<link rel="stylesheet" href="<?= e($fhAssetPrefix) ?>assets/css/tokens.css?v=20">
-<link rel="stylesheet" href="<?= e($fhAssetPrefix) ?>assets/css/components.css?v=20">
+<link rel="stylesheet" href="<?= e($fhAssetPrefix) ?>assets/css/tokens.css?v=21">
+<link rel="stylesheet" href="<?= e($fhAssetPrefix) ?>assets/css/components.css?v=21">
 <?php foreach ($fhPageCss as $cssFile): ?>
-<link rel="stylesheet" href="<?= e($fhAssetPrefix . $cssFile) ?>?v=20">
+<link rel="stylesheet" href="<?= e($fhAssetPrefix . $cssFile) ?>?v=21">
 <?php endforeach; ?>

@@ -338,9 +338,9 @@ $fhPageCss = ['assets/css/landing.css'];
 
     <?php require __DIR__ . '/includes/app_overlays.php'; ?>
 
-    <script src="assets/js/theme.js?v=20"></script>
-    <script src="assets/js/motion.js?v=20"></script>
-    <script src="assets/js/ui.js?v=20"></script>
-    <script src="assets/js/main.js?v=20"></script>
+    <script src="assets/js/theme.js?v=21"></script>
+    <script src="assets/js/motion.js?v=21"></script>
+    <script src="assets/js/ui.js?v=21"></script>
+    <script src="assets/js/main.js?v=21"></script>
 </body>
 </html>

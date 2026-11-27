@@ -729,6 +729,16 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                                         <input type="number" id="secSessionTimeout" class="form-control" min="15" max="720" value="60">
                                     </div>
                                     <div class="form-group">
+                                        <label class="form-label" for="secAutoPrivacy">Auto Privacy Mask on Inactivity</label>
+                                        <select id="secAutoPrivacy" class="form-control">
+                                            <option value="0">Disabled (Manual toggle only)</option>
+                                            <option value="2">Mask balances after 2 minutes</option>
+                                            <option value="5">Mask balances after 5 minutes</option>
+                                            <option value="10">Mask balances after 10 minutes</option>
+                                            <option value="15">Mask balances after 15 minutes</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
                                         <label style="display:flex;align-items:center;gap:8px;font-size:0.87rem;cursor:pointer">
                                             <input type="checkbox" id="secWatermarkChk">
                                             <span>Enable non-intrusive user/business watermark on receipts &amp; reports</span>
@@ -1187,11 +1197,11 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
 
     <?php require __DIR__ . '/../includes/app_overlays.php'; ?>
 
-    <script src="../assets/js/theme.js?v=20"></script>
-    <script src="../assets/js/motion.js?v=20"></script>
-    <script src="../assets/js/ui.js?v=20"></script>
-    <script src="../assets/js/command-palette.js?v=20"></script>
-    <script src="../assets/js/charts.js?v=20"></script>
+    <script src="../assets/js/theme.js?v=21"></script>
+    <script src="../assets/js/motion.js?v=21"></script>
+    <script src="../assets/js/ui.js?v=21"></script>
+    <script src="../assets/js/command-palette.js?v=21"></script>
+    <script src="../assets/js/charts.js?v=21"></script>
     <script>
         const CSRF_TOKEN = <?= json_encode($csrfToken) ?>;
         const DEFAULT_WIDGET_ORDER = ['trend', 'inbox', 'insights', 'branches', 'recurring', 'activity'];
@@ -1306,6 +1316,7 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                 if (!prefsConfigured && window.FHTheme) {
                     prefsConfigured = true;
                     FHTheme.configureBackend('../api/preferences.php', CSRF_TOKEN, data.user.preferences || {});
+                    if (FHTheme.configureAutoPrivacy) FHTheme.configureAutoPrivacy(data.user.auto_privacy_min || 0);
                     applySavedWidgetOrder((data.user.preferences || {}).widgetOrder);
                 }
                 renderAll();
@@ -2125,6 +2136,8 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                 secState = data;
                 document.getElementById('secOverspendPolicy').value = data.overspend_policy || 'allow_override';
                 document.getElementById('secSessionTimeout').value = data.session_timeout_min || 60;
+                document.getElementById('secAutoPrivacy').value = String(data.auto_privacy_min || 0);
+                if (window.FHTheme && FHTheme.configureAutoPrivacy) FHTheme.configureAutoPrivacy(data.auto_privacy_min || 0);
                 document.getElementById('secWatermarkChk').checked = !!data.watermark_enabled;
                 document.getElementById('secCopyDeterChk').checked = !!data.copy_deterrence;
 
@@ -2241,9 +2254,11 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                     action: 'update_security_settings',
                     overspend_policy: document.getElementById('secOverspendPolicy').value,
                     session_timeout_min: document.getElementById('secSessionTimeout').value,
+                    auto_privacy_min: document.getElementById('secAutoPrivacy').value,
                     watermark_enabled: document.getElementById('secWatermarkChk').checked,
                     copy_deterrence: document.getElementById('secCopyDeterChk').checked
                 });
+                if (window.FHTheme && FHTheme.configureAutoPrivacy) FHTheme.configureAutoPrivacy(document.getElementById('secAutoPrivacy').value);
                 toast(res.message);
                 await loadDashboard(true);
             } catch (err) { toast(err.message, 'error'); }
@@ -2677,6 +2692,7 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
         document.addEventListener('DOMContentLoaded', () => {
             FHTheme.onChange(() => renderVisibleCharts());
             FHUI.initBentoReorder('#adminBentoBoard', saveBentoOrder);
+            if (FHUI.initCopyDeterrence) FHUI.initCopyDeterrence();
             initCommandPalette();
             loadDashboard();
             window.addEventListener('resize', () => renderVisibleCharts());

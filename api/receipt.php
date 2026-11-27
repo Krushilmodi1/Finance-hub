@@ -54,7 +54,9 @@ if ($user['role'] === 'branch_manager') {
 }
 
 $safeBasename = basename((string)$expense['receipt_path']);
-$fullPath = UPLOAD_DIR . $safeBasename;
+$vaultPath = fhVaultDir() . DIRECTORY_SEPARATOR . $safeBasename;
+$legacyPath = UPLOAD_DIR . $safeBasename;
+$fullPath = (is_file($vaultPath) && is_readable($vaultPath)) ? $vaultPath : $legacyPath;
 
 if (!is_file($fullPath) || !is_readable($fullPath)) {
     http_response_code(404);
@@ -90,6 +92,11 @@ fhAudit($pdo, (int)$user['business_id'], (int)$user['id'], 'view_receipt', 'expe
 header('Content-Type: ' . $mime);
 header('Content-Disposition: ' . $disposition . '; filename="' . $downloadName . '"');
 header('X-Content-Type-Options: nosniff');
+if ($disposition === 'attachment') {
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+} else {
+    header("Content-Security-Policy: default-src 'none'; img-src 'self'; object-src 'self'; frame-ancestors 'self'");
+}
 
 if ($rawOutput !== null) {
     header('Content-Length: ' . strlen($rawOutput));

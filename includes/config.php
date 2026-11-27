@@ -23,6 +23,7 @@ if (!defined('DB_CHARSET')) define('DB_CHARSET', 'utf8mb4');
 // Application settings
 if (!defined('APP_NAME')) define('APP_NAME', 'Finance Hub');
 if (!defined('APP_VERSION')) define('APP_VERSION', '2.0.0');
+if (!defined('APP_ENV')) define('APP_ENV', 'local'); // Set to 'production' in includes/config.local.php on live servers
 if (!defined('UPLOAD_DIR')) define('UPLOAD_DIR', dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR);
 if (!defined('MAX_FILE_SIZE')) define('MAX_FILE_SIZE', 5 * 1024 * 1024); // 5MB
 

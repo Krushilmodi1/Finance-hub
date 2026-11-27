@@ -151,6 +151,40 @@
         }
     }
 
+    let autoPrivacyMinutes = 0;
+    let autoPrivacyTimer = null;
+    let activityBound = false;
+
+    function resetAutoPrivacyTimer() {
+        if (autoPrivacyTimer) {
+            clearTimeout(autoPrivacyTimer);
+            autoPrivacyTimer = null;
+        }
+        if (autoPrivacyMinutes > 0) {
+            autoPrivacyTimer = setTimeout(() => {
+                if (document.documentElement.getAttribute('data-privacy') !== 'on') {
+                    privacySessionOverride = true;
+                    applyToDom(false);
+                    notify();
+                    if (global.FHUI && global.FHUI.toast) {
+                        global.FHUI.toast('Visual privacy mask activated due to inactivity.', 'info');
+                    }
+                }
+            }, autoPrivacyMinutes * 60 * 1000);
+        }
+    }
+
+    function configureAutoPrivacy(minutes) {
+        autoPrivacyMinutes = Math.max(0, Number(minutes) || 0);
+        if (!activityBound && autoPrivacyMinutes > 0) {
+            activityBound = true;
+            ['mousemove', 'keydown', 'touchstart', 'scroll'].forEach(ev => {
+                document.addEventListener(ev, resetAutoPrivacyTimer, { passive: true });
+            });
+        }
+        resetAutoPrivacyTimer();
+    }
+
     function configureBackend(url, token, serverPrefs) {
         endpointUrl = url;
         csrfToken = token;
@@ -187,6 +221,7 @@
         togglePrivacy,
         restoreDefaults,
         configureBackend,
+        configureAutoPrivacy,
         getPrefs,
         onChange
     };

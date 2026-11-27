@@ -235,7 +235,7 @@ $fhAssetPrefix = $fhAssetPrefix ?? '../';
             <h2 id="receiptModalTitle">Receipt Document</h2>
             <button type="button" class="modal-close" onclick="FHUI.closeModal('receiptModal')" aria-label="Close"><?= fhIcon('close', 18) ?></button>
         </div>
-        <div class="modal-body" id="receiptModalBody" style="text-align:center;position:relative"></div>
+        <div class="modal-body sensitive-copy-guard" id="receiptModalBody" style="text-align:center;position:relative"></div>
         <div class="modal-footer">
             <a id="receiptDownloadLink" href="#" class="btn btn-primary" target="_blank"><?= fhIcon('download', 15) ?> Download File</a>
             <button type="button" class="btn btn-secondary" onclick="FHUI.closeModal('receiptModal')">Close</button>

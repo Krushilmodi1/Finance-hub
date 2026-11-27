@@ -397,10 +397,25 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                             </div>
                             <div class="dashboard-card lg-frosted">
                                 <div class="card-header">
-                                    <h3>Active Sessions</h3>
+                                    <h3>Active Sessions &amp; Privacy Lock</h3>
                                     <button type="button" class="btn btn-danger btn-xs" onclick="revokeMgrOtherSessions()">Revoke Others</button>
                                 </div>
-                                <div class="card-body" id="mgrSessionsList"></div>
+                                <div class="card-body">
+                                    <div id="mgrSessionsList" style="margin-bottom:1.1rem"></div>
+                                    <form onsubmit="saveMgrPrivacySettings(event)" style="border-top:1px solid var(--border-color);padding-top:1rem">
+                                        <div class="form-group">
+                                            <label class="form-label" for="mgrAutoPrivacy">Auto Privacy Mask on Inactivity</label>
+                                            <select id="mgrAutoPrivacy" class="form-control">
+                                                <option value="0">Disabled (Manual toggle only)</option>
+                                                <option value="2">Mask balances after 2 minutes</option>
+                                                <option value="5">Mask balances after 5 minutes</option>
+                                                <option value="10">Mask balances after 10 minutes</option>
+                                                <option value="15">Mask balances after 15 minutes</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary btn-sm">Save Privacy Setting</button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -551,11 +566,11 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
 
     <?php require __DIR__ . '/../includes/app_overlays.php'; ?>
 
-    <script src="../assets/js/theme.js?v=20"></script>
-    <script src="../assets/js/motion.js?v=20"></script>
-    <script src="../assets/js/ui.js?v=20"></script>
-    <script src="../assets/js/command-palette.js?v=20"></script>
-    <script src="../assets/js/charts.js?v=20"></script>
+    <script src="../assets/js/theme.js?v=21"></script>
+    <script src="../assets/js/motion.js?v=21"></script>
+    <script src="../assets/js/ui.js?v=21"></script>
+    <script src="../assets/js/command-palette.js?v=21"></script>
+    <script src="../assets/js/charts.js?v=21"></script>
     <script>
         const CSRF_TOKEN = <?= json_encode($csrfToken) ?>;
         let state = null;
@@ -655,6 +670,7 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                 if (!prefsConfigured && window.FHTheme && data.user) {
                     prefsConfigured = true;
                     FHTheme.configureBackend('../api/preferences.php', CSRF_TOKEN, data.user.preferences || {});
+                    if (FHTheme.configureAutoPrivacy) FHTheme.configureAutoPrivacy(data.user.auto_privacy_min || 0);
                 }
                 renderAll();
             } catch (err) {
@@ -1073,6 +1089,9 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                 const data = await res.json();
                 if (!res.ok || !data.success) return;
                 const totpBox = document.getElementById('mgrTotpCardBody');
+                if (document.getElementById('mgrAutoPrivacy')) {
+                    document.getElementById('mgrAutoPrivacy').value = String(data.auto_privacy_min || 0);
+                }
                 if (data.totp_enabled) {
                     totpBox.innerHTML = `<div class="alert alert-success">Two-factor authentication is active.</div><form onsubmit="disableMgrTotp(event)"><div class="form-group"><label class="form-label" for="mgrDisPwd">Confirm Current Password</label><input type="password" id="mgrDisPwd" class="form-control" required></div><button type="submit" class="btn btn-danger btn-sm">Disable 2FA</button></form>`;
                 } else {
@@ -1130,6 +1149,16 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
                 const res = await secMgrPost({ action: 'revoke_other_sessions' });
                 toast(res.message);
                 await loadMgrSecurity();
+            } catch (err) { toast(err.message, 'error'); }
+        }
+
+        async function saveMgrPrivacySettings(e) {
+            e.preventDefault();
+            try {
+                const autoPrivacyMin = document.getElementById('mgrAutoPrivacy').value;
+                const res = await secMgrPost({ action: 'update_security_settings', auto_privacy_min: autoPrivacyMin });
+                if (window.FHTheme && FHTheme.configureAutoPrivacy) FHTheme.configureAutoPrivacy(autoPrivacyMin);
+                toast(res.message);
             } catch (err) { toast(err.message, 'error'); }
         }
 
@@ -1245,6 +1274,7 @@ $copyDetClass = (int)($user['copy_deterrence'] ?? 0) === 1 ? 'copy-deterrence-on
 
         document.addEventListener('DOMContentLoaded', () => {
             FHTheme.onChange(() => renderChart());
+            if (FHUI.initCopyDeterrence) FHUI.initCopyDeterrence();
             setupDropzone();
             initCommandPalette();
             loadDashboard();

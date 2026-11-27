@@ -31,52 +31,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($needs2fa && isset($_POST['totp_code'])) {
         $uid = (int)$_SESSION['pending_2fa_uid'];
         $codeInput = cleanInput($_POST['totp_code'] ?? '');
-        $uStmt = $pdo->prepare('SELECT * FROM users WHERE id = ? AND is_active = 1 LIMIT 1');
-        $uStmt->execute([$uid]);
-        $user = $uStmt->fetch();
-
-        if (!$user || (int)$user['totp_enabled'] !== 1 || empty($user['totp_secret_enc'])) {
-            $error = 'Two-factor challenge expired. Please sign in again.';
-            unset($_SESSION['pending_2fa_uid']);
+        $rate2fa = fhCheckLoginRateLimit($pdo, '2fa:' . $uid);
+        if (!$rate2fa['allowed']) {
+            fhAudit($pdo, (int)($_SESSION['pending_2fa_biz'] ?? 0) ?: null, $uid, 'login_2fa_rate_limited', 'user', $uid, 'Blocked 2FA verification after repeated failed codes', 'blocked');
+            unset($_SESSION['pending_2fa_uid'], $_SESSION['pending_2fa_biz'], $_SESSION['pending_2fa_branch'], $_SESSION['pending_2fa_role']);
             $needs2fa = false;
+            $error = 'Too many failed verification attempts. Please wait 15 minutes before signing in again.';
         } else {
-            $secret = fhDecryptString($user['totp_secret_enc']);
-            $verified = $secret !== null && fhVerifyTotp($secret, $codeInput);
+            $uStmt = $pdo->prepare('SELECT * FROM users WHERE id = ? AND is_active = 1 LIMIT 1');
+            $uStmt->execute([$uid]);
+            $user = $uStmt->fetch();
 
-            // Check one-time recovery code fallback if 6-digit TOTP failed
-            if (!$verified && !empty($user['recovery_codes_hash'])) {
-                $hashes = json_decode((string)$user['recovery_codes_hash'], true);
-                if (is_array($hashes)) {
-                    foreach ($hashes as $idx => $h) {
-                        if (password_verify(strtoupper(trim($codeInput)), $h)) {
-                            $verified = true;
-                            unset($hashes[$idx]);
-                            $pdo->prepare('UPDATE users SET recovery_codes_hash = ? WHERE id = ?')
-                                ->execute([json_encode(array_values($hashes)), $uid]);
-                            break;
+            if (!$user || (int)$user['totp_enabled'] !== 1 || empty($user['totp_secret_enc'])) {
+                $error = 'Two-factor challenge expired. Please sign in again.';
+                unset($_SESSION['pending_2fa_uid'], $_SESSION['pending_2fa_biz'], $_SESSION['pending_2fa_branch'], $_SESSION['pending_2fa_role']);
+                $needs2fa = false;
+            } else {
+                $secPrefs = !empty($user['security_prefs_json']) ? json_decode((string)$user['security_prefs_json'], true) : [];
+                if (!is_array($secPrefs)) {
+                    $secPrefs = [];
+                }
+                $lastSlice = isset($secPrefs['last_totp_slice']) ? (int)$secPrefs['last_totp_slice'] : null;
+
+                $secret = fhDecryptString($user['totp_secret_enc']);
+                $matchedSlice = $secret !== null ? fhVerifyTotpWithSlice($secret, $codeInput, 1, $lastSlice) : null;
+                $verified = $matchedSlice !== null;
+
+                // Check one-time recovery code fallback if 6-digit TOTP failed
+                if (!$verified && !empty($user['recovery_codes_hash'])) {
+                    $hashes = json_decode((string)$user['recovery_codes_hash'], true);
+                    if (is_array($hashes)) {
+                        foreach ($hashes as $idx => $h) {
+                            if (password_verify(strtoupper(trim($codeInput)), $h)) {
+                                $verified = true;
+                                unset($hashes[$idx]);
+                                $pdo->prepare('UPDATE users SET recovery_codes_hash = ? WHERE id = ?')
+                                    ->execute([json_encode(array_values($hashes)), $uid]);
+                                break;
+                            }
                         }
                     }
                 }
-            }
 
-            if ($verified) {
-                $verifiedBranch = $_SESSION['pending_2fa_branch'] ?? ($user['branch_id'] !== null ? (int)$user['branch_id'] : null);
-                unset($_SESSION['pending_2fa_uid'], $_SESSION['pending_2fa_biz'], $_SESSION['pending_2fa_branch'], $_SESSION['pending_2fa_role']);
-                session_regenerate_id(true);
-                $_SESSION['user_id']     = (int)$user['id'];
-                $_SESSION['business_id'] = (int)$user['business_id'];
-                $_SESSION['username']    = $user['username'];
-                $_SESSION['full_name']   = $user['full_name'];
-                $_SESSION['role']        = $user['role'];
-                $_SESSION['branch_id']   = $verifiedBranch;
-                $_SESSION['email']       = $user['email'];
-                fhRegisterUserSession($pdo, (int)$user['id'], (int)$user['business_id'], (int)($user['session_timeout_min'] ?? 60));
-                $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([(int)$user['id']]);
-                fhAudit($pdo, (int)$user['business_id'], (int)$user['id'], 'login_2fa', 'user', (int)$user['id'], 'Signed in with two-factor authentication');
-                redirect($user['role'] === 'admin' ? 'admin-dashboard.php' : 'manager-dashboard.php');
-            } else {
-                fhAudit($pdo, (int)$user['business_id'], $uid, 'login_2fa_failed', 'user', $uid, 'Invalid two-factor verification code', 'failure');
-                $error = 'Invalid verification or recovery code. Please try again.';
+                fhRecordLoginAttempt($pdo, '2fa:' . $uid, $verified);
+
+                if ($verified) {
+                    if ($matchedSlice !== null) {
+                        $secPrefs['last_totp_slice'] = $matchedSlice;
+                        $pdo->prepare('UPDATE users SET security_prefs_json = ? WHERE id = ?')
+                            ->execute([json_encode($secPrefs, JSON_UNESCAPED_UNICODE), $uid]);
+                    }
+                    $verifiedBranch = $_SESSION['pending_2fa_branch'] ?? ($user['branch_id'] !== null ? (int)$user['branch_id'] : null);
+                    unset($_SESSION['pending_2fa_uid'], $_SESSION['pending_2fa_biz'], $_SESSION['pending_2fa_branch'], $_SESSION['pending_2fa_role']);
+                    session_regenerate_id(true);
+                    $_SESSION['user_id']     = (int)$user['id'];
+                    $_SESSION['business_id'] = (int)$user['business_id'];
+                    $_SESSION['username']    = $user['username'];
+                    $_SESSION['full_name']   = $user['full_name'];
+                    $_SESSION['role']        = $user['role'];
+                    $_SESSION['branch_id']   = $verifiedBranch;
+                    $_SESSION['email']       = $user['email'];
+                    fhRegisterUserSession($pdo, (int)$user['id'], (int)$user['business_id'], (int)($user['session_timeout_min'] ?? 60));
+                    $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([(int)$user['id']]);
+                    fhAudit($pdo, (int)$user['business_id'], (int)$user['id'], 'login_2fa', 'user', (int)$user['id'], 'Signed in with two-factor authentication');
+                    redirect($user['role'] === 'admin' ? 'admin-dashboard.php' : 'manager-dashboard.php');
+                } else {
+                    usleep(random_int(150000, 320000));
+                    fhAudit($pdo, (int)$user['business_id'], $uid, 'login_2fa_failed', 'user', $uid, 'Invalid or replayed two-factor verification code', 'failure');
+                    $error = 'Invalid verification or recovery code. Please try again.';
+                }
             }
         }
     } else {
@@ -331,9 +354,9 @@ $fhPageCss = ['assets/css/auth.css'];
     </div>
 
     <?php require __DIR__ . '/../includes/app_overlays.php'; ?>
-    <script src="../assets/js/theme.js?v=20"></script>
-    <script src="../assets/js/motion.js?v=20"></script>
-    <script src="../assets/js/ui.js?v=20"></script>
+    <script src="../assets/js/theme.js?v=21"></script>
+    <script src="../assets/js/motion.js?v=21"></script>
+    <script src="../assets/js/ui.js?v=21"></script>
     <script>
         function setLoginRole(role) {
             document.getElementById('loginTypeInput').value = role;

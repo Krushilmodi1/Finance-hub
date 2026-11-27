@@ -25,6 +25,52 @@ function fhMasterKeyPath(): string {
     return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'financehub_master.key';
 }
 
+/**
+ * Resolves the private encrypted receipt vault OUTSIDE the public webroot directory.
+ */
+function fhVaultDir(): string {
+    if (defined('FINANCEHUB_VAULT_DIR') && FINANCEHUB_VAULT_DIR !== '') {
+        $dir = rtrim(FINANCEHUB_VAULT_DIR, '/\\');
+        if (is_dir($dir) || @mkdir($dir, 0700, true)) {
+            return $dir;
+        }
+    }
+    $outsideVault = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'financehub_secrets' . DIRECTORY_SEPARATOR . 'vault';
+    if (is_dir($outsideVault) || @mkdir($outsideVault, 0700, true)) {
+        return $outsideVault;
+    }
+    return rtrim(UPLOAD_DIR, '/\\');
+}
+
+/**
+ * Returns keyring mapping key_id => 32-byte raw key (supports non-destructive key rotation).
+ */
+function fhKeyRing(): array {
+    static $ring = null;
+    if ($ring !== null) {
+        return $ring;
+    }
+    $ring = [];
+    if (defined('FINANCEHUB_KEYRING') && is_array(FINANCEHUB_KEYRING)) {
+        foreach (FINANCEHUB_KEYRING as $kid => $hex) {
+            if (is_string($hex) && preg_match('/^[a-f0-9]{64}$/i', trim($hex))) {
+                $ring[(string)$kid] = hex2bin(trim($hex));
+            }
+        }
+    }
+    if (!isset($ring[FH_KEY_ID])) {
+        $ring[FH_KEY_ID] = fhLoadOrCreateMasterKey();
+    }
+    return $ring;
+}
+
+function fhActiveKeyId(): string {
+    if (defined('FINANCEHUB_ACTIVE_KEY_ID') && FINANCEHUB_ACTIVE_KEY_ID !== '') {
+        return (string)FINANCEHUB_ACTIVE_KEY_ID;
+    }
+    return FH_KEY_ID;
+}
+
 function fhLoadOrCreateMasterKey(): string {
     static $cachedKey = null;
     if ($cachedKey !== null) {
@@ -51,7 +97,9 @@ function fhEncryptBytes(string $plaintext): ?array {
     if (!extension_loaded('openssl')) {
         return null;
     }
-    $key = fhLoadOrCreateMasterKey();
+    $keyId = fhActiveKeyId();
+    $ring = fhKeyRing();
+    $key = $ring[$keyId] ?? fhLoadOrCreateMasterKey();
     $ivLen = openssl_cipher_iv_length(FH_CIPHER);
     $iv = random_bytes($ivLen);
     $tag = '';
@@ -63,7 +111,7 @@ function fhEncryptBytes(string $plaintext): ?array {
         'ciphertext' => $cipher,
         'iv'         => base64_encode($iv),
         'tag'        => base64_encode($tag),
-        'key_id'     => FH_KEY_ID,
+        'key_id'     => $keyId,
     ];
 }
 
@@ -73,10 +121,12 @@ function fhDecryptBytes(string $ciphertext, array $meta): ?string {
     }
     $iv = base64_decode((string)$meta['iv'], true);
     $tag = base64_decode((string)$meta['tag'], true);
-    if ($iv === false || $tag === false) {
+    if ($iv === false || $tag === false || strlen($tag) !== 16) {
         return null;
     }
-    $key = fhLoadOrCreateMasterKey();
+    $ring = fhKeyRing();
+    $keyId = (string)($meta['key_id'] ?? FH_KEY_ID);
+    $key = $ring[$keyId] ?? ($ring[FH_KEY_ID] ?? fhLoadOrCreateMasterKey());
     $plain = openssl_decrypt($ciphertext, FH_CIPHER, $key, OPENSSL_RAW_DATA, $iv, $tag);
     return $plain === false ? null : $plain;
 }

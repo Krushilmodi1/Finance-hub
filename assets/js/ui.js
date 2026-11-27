@@ -267,6 +267,91 @@
         });
     }
 
+    let lastCopyWarnTs = 0;
+
+    function warnProtectedCopy() {
+        const now = Date.now();
+        if (now - lastCopyWarnTs > 2200) {
+            lastCopyWarnTs = now;
+            toast('Protected content — This information is confidential.', 'warning');
+        }
+    }
+
+    function isEditableOrAllowedTarget(target) {
+        if (!target || !target.closest) return true;
+        if (target.closest('input, textarea, select, [contenteditable="true"], .allow-copy, a[download], #receiptDownloadLink')) {
+            return true;
+        }
+        return false;
+    }
+
+    function initCopyDeterrence() {
+        if (global.__fhCopyDeterBound) return;
+        global.__fhCopyDeterBound = true;
+        let lastProtectedHover = null;
+
+        const isProtectedTarget = (target) => {
+            if (!document.body.classList.contains('copy-deterrence-on')) return false;
+            if (!target || isEditableOrAllowedTarget(target)) return false;
+            return !!(target.closest && target.closest('.sensitive-copy-guard, #receiptModalBody'));
+        };
+
+        document.addEventListener('pointerover', (e) => {
+            lastProtectedHover = isProtectedTarget(e.target) ? e.target : null;
+        }, { passive: true });
+
+        document.addEventListener('copy', (e) => {
+            const selNode = global.getSelection && global.getSelection().anchorNode;
+            const node = selNode && selNode.nodeType === 3 ? selNode.parentElement : (selNode || e.target);
+            if (isProtectedTarget(e.target) || isProtectedTarget(node) || isProtectedTarget(lastProtectedHover)) {
+                e.preventDefault();
+                warnProtectedCopy();
+            }
+        });
+
+        document.addEventListener('cut', (e) => {
+            if (isProtectedTarget(e.target) || isProtectedTarget(lastProtectedHover)) {
+                e.preventDefault();
+                warnProtectedCopy();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const k = (e.key || '').toLowerCase();
+            if (k !== 'c' && k !== 'x') return;
+            if (isEditableOrAllowedTarget(document.activeElement) || isEditableOrAllowedTarget(e.target)) return;
+            const selNode = global.getSelection && global.getSelection().anchorNode;
+            const node = selNode && selNode.nodeType === 3 ? selNode.parentElement : selNode;
+            if (isProtectedTarget(node) || isProtectedTarget(lastProtectedHover) || isProtectedTarget(e.target)) {
+                e.preventDefault();
+                warnProtectedCopy();
+            }
+        });
+
+        document.addEventListener('dragstart', (e) => {
+            if (isProtectedTarget(e.target) || (e.target && e.target.tagName === 'IMG' && document.body.classList.contains('copy-deterrence-on') && e.target.closest('#receiptModalBody'))) {
+                e.preventDefault();
+                warnProtectedCopy();
+            }
+        });
+
+        document.addEventListener('contextmenu', (e) => {
+            if (isProtectedTarget(e.target)) {
+                e.preventDefault();
+                warnProtectedCopy();
+            }
+        });
+
+        document.addEventListener('mousedown', (e) => {
+            if (e.detail >= 2 && isProtectedTarget(e.target)) {
+                const sel = global.getSelection && global.getSelection();
+                if (sel && sel.removeAllRanges) setTimeout(() => sel.removeAllRanges(), 0);
+                warnProtectedCopy();
+            }
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const active = document.querySelectorAll('.modal-overlay.active');
@@ -288,6 +373,7 @@
         renderPagination,
         attachSwipeDismiss,
         moveBentoWidget,
-        initBentoReorder
+        initBentoReorder,
+        initCopyDeterrence
     };
 })(window);

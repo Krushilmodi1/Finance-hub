@@ -10,10 +10,16 @@ function fhApplySecurityHeaders(bool $noStore = false): void {
     if (headers_sent()) {
         return;
     }
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    if ($isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
     header(
         "Content-Security-Policy: default-src 'self'; "
         . "script-src 'self' 'unsafe-inline'; "
@@ -24,6 +30,7 @@ function fhApplySecurityHeaders(bool $noStore = false): void {
         . "frame-ancestors 'none'; "
         . "base-uri 'self'; "
         . "form-action 'self'"
+        . ($isHttps ? '; upgrade-insecure-requests' : '')
     );
     if ($noStore) {
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');

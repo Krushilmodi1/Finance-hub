@@ -306,9 +306,25 @@ html[data-privacy="on"] [data-sensitive-value]:hover {
     filter: blur(0);
 }
 
-body.copy-deterrence-on .sensitive-copy-guard {
+body.copy-deterrence-on .sensitive-copy-guard,
+body.copy-deterrence-on #receiptModalBody {
     user-select: none;
     -webkit-user-select: none;
+}
+
+body.copy-deterrence-on .sensitive-copy-guard img,
+body.copy-deterrence-on #receiptModalBody img {
+    -webkit-user-drag: none;
+    user-drag: none;
+}
+
+body.copy-deterrence-on input,
+body.copy-deterrence-on textarea,
+body.copy-deterrence-on select,
+body.copy-deterrence-on [contenteditable="true"],
+body.copy-deterrence-on .allow-copy {
+    user-select: text;
+    -webkit-user-select: text;
 }
 
 /* =============================================

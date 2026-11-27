@@ -3,10 +3,13 @@ Options -Indexes
 ServerSignature Off
 
 <IfModule mod_authz_core.c>
-    <FilesMatch "\.(sql|log|md|bak|ini|env|sh|ps1)$">
+    <FilesMatch "\.(sql|log|md|bak|ini|env|sh|ps1|key|enc|dump)$">
         Require all denied
     </FilesMatch>
     <Files "config.local.php">
+        Require all denied
+    </Files>
+    <Files "config.local.example.php">
         Require all denied
     </Files>
 </IfModule>
@@ -15,6 +18,8 @@ ServerSignature Off
     RewriteEngine On
     RewriteRule ^includes/ - [F,L]
     RewriteRule ^database/ - [F,L]
+    RewriteRule ^cli/ - [F,L]
+    RewriteRule ^financehub_secrets/ - [F,L]
     RewriteRule ^\. - [F,L]
 </IfModule>
 
