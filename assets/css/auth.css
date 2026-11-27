@@ -1,0 +1,141 @@
+/* =============================================
+   FINANCE HUB — Immersive Split-Screen Glass Onboarding & Auth
+   ============================================= */
+
+.auth-viewport {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+    align-items: center;
+}
+
+.auth-visual-panel {
+    padding: 2.3rem;
+    border-radius: var(--radius-2xl);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: min(680px, calc(100vh - 48px));
+}
+
+.auth-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.auth-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.auth-highlight-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0.95rem 1.05rem;
+    border-radius: var(--radius-lg);
+}
+
+.auth-highlight-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--fh-soft);
+    color: var(--fh-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.auth-form-card {
+    padding: 2.2rem;
+    border-radius: var(--radius-2xl);
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.auth-header { margin-bottom: 1.35rem; }
+.auth-header h1 { font-size: 1.65rem; font-weight: 800; margin-bottom: 6px; }
+.auth-header p { font-size: 0.9rem; color: var(--text-secondary); }
+
+.auth-steps-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+}
+
+.auth-step-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.52rem 0.85rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--lg-border-soft);
+    background: var(--lg-clear-bg);
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.auth-step-pill.active {
+    background: var(--fh-soft);
+    border-color: var(--fh-accent);
+    color: var(--fh-accent);
+}
+
+.input-password-wrap { position: relative; }
+.input-password-wrap .form-control { padding-right: 46px; }
+
+.pwd-toggle-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pwd-toggle-btn:hover { color: var(--text-primary); }
+
+.form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.auth-footer {
+    margin-top: 1.2rem;
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+.auth-footer a { color: var(--fh-accent); font-weight: 600; }
+
+@media (max-width: 960px) {
+    .auth-viewport { grid-template-columns: 1fr; padding: 14px; }
+    .auth-visual-panel { min-height: auto; padding: 1.35rem; gap: 1rem; }
+    .auth-highlights { display: none; }
+    .auth-form-card { padding: 1.5rem; }
+}
+
+@media (max-width: 540px) {
+    .form-grid-2,
+    .auth-steps-bar { grid-template-columns: 1fr; }
+}

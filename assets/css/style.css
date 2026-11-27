@@ -1,0 +1,850 @@
+/* =============================================
+   Finance Hub - Modern Ledger
+   Landing Page & Split-Screen Authentication Styles
+   ============================================= */
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--space-6);
+}
+
+.section {
+    padding: 5.25rem 0;
+}
+
+.section-muted {
+    background-color: #ECEFE7;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* =============================================
+   Header Navigation
+   ============================================= */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background-color: rgba(245, 246, 242, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-color);
+    transition: box-shadow var(--ease-standard);
+}
+
+.site-header.scrolled {
+    box-shadow: var(--shadow-xs);
+}
+
+.site-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 70px;
+    gap: var(--space-4);
+}
+
+.site-nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.site-nav-links a {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition: color var(--ease-standard);
+}
+
+.site-nav-links a:hover {
+    color: var(--color-forest);
+}
+
+.site-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.mobile-nav-auth {
+    display: none;
+}
+
+.mobile-menu-btn {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    flex-shrink: 0;
+}
+
+/* =============================================
+   Editorial Hero
+   ============================================= */
+.hero-section {
+    padding: 4.5rem 0 4rem;
+}
+
+.hero-grid {
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: 3rem;
+    align-items: center;
+}
+
+.hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background-color: var(--color-sage-light);
+    color: var(--color-forest);
+    border: 1px solid #CFDCD1;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-5);
+}
+
+.hero-kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--status-success);
+}
+
+.hero-title {
+    font-size: clamp(2.25rem, 4.2vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--color-forest);
+    margin-bottom: var(--space-5);
+}
+
+.hero-subtitle {
+    font-size: 1.06rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    max-width: 520px;
+    margin-bottom: var(--space-6);
+}
+
+.hero-cta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-8);
+}
+
+.hero-meta-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-color);
+}
+
+.hero-meta-item strong {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.hero-meta-item span {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+/* Custom Editorial Ledger Preview */
+.ledger-preview {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.ledger-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem 1.15rem;
+    background-color: var(--color-forest);
+    color: var(--text-on-dark);
+    font-size: 0.82rem;
+}
+
+.ledger-preview-bar .tag-lime {
+    background-color: var(--color-lime);
+    color: var(--color-forest);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.ledger-preview-body {
+    padding: 1.25rem;
+}
+
+.ledger-mini-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.15rem;
+}
+
+.ledger-mini-kpi {
+    padding: 0.75rem;
+    background-color: var(--bg-ivory);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.ledger-mini-kpi label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.ledger-mini-kpi strong {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger-preview-chart {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+    background-color: #FCFDFB;
+}
+
+.ledger-preview-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ledger-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+}
+
+/* =============================================
+   Section Headings & Varied Feature Bento
+   ============================================= */
+.section-heading {
+    max-width: 640px;
+    margin-bottom: 2.5rem;
+}
+
+.section-heading.centered {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+
+.section-eyebrow {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-sage);
+    margin-bottom: var(--space-2);
+}
+
+.section-heading h2 {
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    font-weight: 700;
+    color: var(--color-forest);
+    margin-bottom: var(--space-3);
+}
+
+.section-heading p {
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+/* Varied Bento Layout */
+.bento-top {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: var(--space-5);
+    margin-bottom: var(--space-5);
+}
+
+.bento-bottom {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-5);
+}
+
+.editorial-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-xs);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.editorial-card.dark-card {
+    background-color: var(--color-forest);
+    border-color: var(--color-forest-deep);
+    color: var(--text-on-dark);
+}
+
+.editorial-card.dark-card h3 {
+    color: #FFFFFF;
+}
+
+.editorial-card.dark-card p {
+    color: var(--text-on-dark-muted);
+}
+
+.editorial-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-sage-light);
+    color: var(--color-forest);
+    margin-bottom: var(--space-4);
+}
+
+.dark-card .editorial-icon {
+    background-color: rgba(215, 235, 180, 0.16);
+    color: var(--color-lime);
+}
+
+.editorial-card h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: var(--space-2);
+}
+
+.editorial-card p {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+}
+
+.bento-branch-list {
+    margin-top: var(--space-5);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-ivory);
+    padding: 0.85rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bento-branch-item {
+    display: grid;
+    grid-template-columns: 110px 1fr 70px;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+}
+
+.bento-track {
+    height: 7px;
+    background-color: #DCE2D8;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.bento-fill {
+    height: 100%;
+    background-color: var(--color-forest);
+    border-radius: 999px;
+}
+
+/* =============================================
+   Workflow Ledger Pipeline
+   ============================================= */
+.workflow-rail {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-5);
+    position: relative;
+}
+
+.workflow-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    position: relative;
+}
+
+.workflow-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-lime);
+    color: var(--color-forest);
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-bottom: var(--space-4);
+}
+
+.workflow-card h3 {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin-bottom: var(--space-2);
+}
+
+.workflow-card p {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+/* =============================================
+   Role Comparison
+   ============================================= */
+.roles-split {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-6);
+}
+
+.role-panel {
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    border: 1px solid var(--border-color);
+}
+
+.role-panel.admin-panel {
+    background-color: var(--color-forest);
+    border-color: var(--color-forest-deep);
+    color: var(--text-on-dark);
+}
+
+.role-panel.manager-panel {
+    background-color: var(--bg-surface);
+}
+
+.role-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--space-4);
+    margin-bottom: var(--space-5);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.manager-panel .role-panel-head {
+    border-bottom-color: var(--border-color);
+}
+
+.admin-panel h3 { color: #FFFFFF; font-size: 1.35rem; }
+.admin-panel .role-sub { color: var(--text-on-dark-muted); font-size: 0.88rem; }
+.manager-panel h3 { font-size: 1.35rem; }
+.manager-panel .role-sub { color: var(--text-secondary); font-size: 0.88rem; }
+
+.role-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: var(--space-6);
+}
+
+.role-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.92rem;
+}
+
+.role-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.admin-panel .role-check {
+    background-color: rgba(215, 235, 180, 0.18);
+    color: var(--color-lime);
+}
+
+.manager-panel .role-check {
+    background-color: var(--status-success-bg);
+    color: var(--status-success);
+}
+
+/* =============================================
+   CTA & Footer
+   ============================================= */
+.cta-banner {
+    background-color: var(--color-forest);
+    color: var(--text-on-dark);
+    border-radius: var(--radius-lg);
+    padding: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    flex-wrap: wrap;
+}
+
+.cta-banner h2 {
+    color: #FFFFFF;
+    font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+    margin-bottom: 6px;
+}
+
+.cta-banner p {
+    color: var(--text-on-dark-muted);
+    max-width: 540px;
+}
+
+.site-footer {
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    padding: 3rem 0 2rem;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    gap: 2.5rem;
+    margin-bottom: 2rem;
+}
+
+.footer-col h4 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-3);
+}
+
+.footer-col a {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    padding: 4px 0;
+}
+
+.footer-col a:hover {
+    color: var(--color-sage);
+}
+
+.footer-bottom {
+    border-top: 1px solid var(--border-color);
+    padding-top: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+
+/* =============================================
+   Split-Screen Authentication Pages
+   ============================================= */
+.auth-split {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 44% 56%;
+    background-color: var(--bg-ivory);
+}
+
+.auth-brand-pane {
+    background-color: var(--color-forest);
+    color: var(--text-on-dark);
+    padding: 2.75rem 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+}
+
+.auth-brand-copy h1 {
+    color: #FFFFFF;
+    font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+    font-weight: 700;
+    margin-bottom: var(--space-4);
+}
+
+.auth-brand-copy p {
+    color: var(--text-on-dark-muted);
+    font-size: 0.98rem;
+    max-width: 420px;
+}
+
+.auth-illustration {
+    margin: 2rem 0;
+    background-color: var(--color-forest-deep);
+    border: 1px solid rgba(215, 235, 180, 0.16);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+}
+
+.auth-brand-footer {
+    font-size: 0.82rem;
+    color: var(--text-on-dark-muted);
+    display: flex;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.auth-form-pane {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem;
+}
+
+.auth-form-box {
+    width: 100%;
+    max-width: 490px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 2.25rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.auth-form-header {
+    margin-bottom: var(--space-5);
+}
+
+.auth-form-header h2 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.auth-form-header p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background-color: var(--bg-ivory);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-5);
+}
+
+.auth-tab {
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color var(--ease-standard), color var(--ease-standard);
+}
+
+.auth-tab.active {
+    background-color: var(--color-forest);
+    color: #FFFFFF;
+}
+
+.reg-progress {
+    margin-bottom: var(--space-5);
+}
+
+.reg-progress-steps {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.reg-progress-steps .active-step {
+    color: var(--color-forest);
+}
+
+.reg-progress-bar {
+    height: 5px;
+    background-color: var(--bg-subtle);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.reg-progress-fill {
+    height: 100%;
+    background-color: var(--color-forest);
+    width: 50%;
+    transition: width var(--ease-standard);
+}
+
+.form-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+}
+
+.auth-subcard {
+    background-color: var(--bg-ivory);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    margin-bottom: var(--space-4);
+}
+
+.auth-footer-links {
+    text-align: center;
+    margin-top: var(--space-5);
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.auth-footer-links a {
+    color: var(--color-forest);
+    font-weight: 600;
+}
+
+/* =============================================
+   Responsive Breakpoints
+   ============================================= */
+@media (max-width: 1024px) {
+    .hero-grid,
+    .bento-top,
+    .roles-split,
+    .auth-split {
+        grid-template-columns: 1fr;
+    }
+
+    .bento-bottom,
+    .workflow-rail {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .auth-brand-pane {
+        padding: 2rem 1.5rem;
+    }
+
+    .auth-illustration {
+        display: none;
+    }
+}
+
+@media (max-width: 820px) {
+    .site-nav-links {
+        display: none;
+    }
+
+    .mobile-menu-btn {
+        display: inline-flex;
+    }
+
+    .site-nav-links.active {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        position: fixed;
+        top: 70px;
+        left: 0;
+        right: 0;
+        width: 100%;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-color);
+        padding: 1.25rem 1.5rem 1.5rem;
+        gap: 0.9rem;
+        box-shadow: var(--shadow-md);
+        z-index: 199;
+    }
+
+    .mobile-nav-auth {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .site-nav-links a.btn-primary {
+        color: #FFFFFF;
+    }
+
+    .site-nav-links a.btn-secondary {
+        color: var(--text-primary);
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .site-nav-actions > a.btn {
+        display: none;
+    }
+    .auth-tab {
+        font-size: 0.82rem;
+        white-space: nowrap;
+        padding: 0.5rem 0.5rem;
+    }
+    .container { padding: 0 var(--space-4); }
+    .section { padding: 3.5rem 0; }
+    .hero-section { padding: 2.75rem 0; }
+    .hero-meta-strip,
+    .ledger-mini-kpis,
+    .bento-bottom,
+    .workflow-rail,
+    .form-two-col {
+        grid-template-columns: 1fr;
+    }
+    .bento-branch-item {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+    .auth-form-pane { padding: 1.25rem; }
+    .auth-form-box { padding: 1.5rem; }
+    .cta-banner { padding: 1.75rem; }
+}

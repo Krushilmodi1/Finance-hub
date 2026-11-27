@@ -1,0 +1,386 @@
+/* =============================================
+   FINANCE HUB — Floating Liquid Glass Landing Experience
+   ============================================= */
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 22px;
+}
+
+/* Floating Liquid Glass Navigation Bar */
+.fh-header-wrap {
+    position: sticky;
+    top: 12px;
+    z-index: var(--z-header);
+    padding: 0 18px;
+    transition: top var(--dur-base) var(--ease-fluid);
+}
+
+.fh-header-wrap.is-scrolled { top: 8px; }
+
+.fh-nav {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.62rem 1.1rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.fh-header-wrap.is-scrolled .fh-nav {
+    padding: 0.5rem 1rem;
+    background: var(--lg-frosted-bg);
+    box-shadow: var(--lg-specular), var(--lg-shadow-hover);
+}
+
+.fh-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fh-nav-links a {
+    padding: 0.44rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.87rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.fh-nav-links a:hover,
+.fh-nav-links a.active {
+    background: var(--lg-active-item);
+    color: var(--text-primary);
+}
+
+.fh-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fh-mobile-menu-btn {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+}
+
+.fh-mobile-drawer {
+    display: none;
+    max-width: 1180px;
+    margin: 10px auto 0;
+    padding: 14px;
+    border-radius: var(--radius-xl);
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fh-mobile-drawer.active { display: flex; }
+
+/* Hero Section */
+.fh-hero {
+    padding: 3.6rem 0 3.2rem;
+}
+
+.fh-hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr;
+    gap: 2.2rem;
+    align-items: center;
+}
+
+.fh-hero-card {
+    padding: 2rem;
+    border-radius: var(--radius-2xl);
+}
+
+.fh-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--fh-accent);
+    background: var(--fh-soft);
+    border: 1px solid var(--fh-soft-strong);
+    margin-bottom: 1.1rem;
+}
+
+.fh-hero h1 {
+    font-size: clamp(2rem, 3.6vw, 3.05rem);
+    font-weight: 800;
+    line-height: 1.12;
+    margin-bottom: 1rem;
+}
+
+.fh-hero p {
+    font-size: 1.03rem;
+    color: var(--text-secondary);
+    max-width: 500px;
+    margin-bottom: 1.55rem;
+}
+
+.fh-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Layered Interactive Workspace Preview Stage */
+.fh-stage-wrap {
+    perspective: 1100px;
+}
+
+.fh-stage {
+    position: relative;
+    padding: 1.35rem;
+    border-radius: var(--radius-2xl);
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 240ms var(--ease-fluid);
+}
+
+.fh-stage-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.fh-stage-body {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 12px;
+}
+
+.fh-stage-panel {
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+}
+
+.fh-mini-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 108px;
+    margin-top: 12px;
+}
+
+.fh-mini-bar {
+    flex: 1;
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, var(--fh-accent), var(--fh-accent-secondary));
+    opacity: 0.78;
+    position: relative;
+    cursor: pointer;
+    transition: transform 160ms var(--ease-fluid), opacity 160ms ease;
+}
+
+.fh-mini-bar:hover,
+.fh-mini-bar.active {
+    opacity: 1;
+    transform: translateY(-4px);
+}
+
+.fh-floating-notif {
+    margin-top: 12px;
+    padding: 0.82rem 1rem;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* Section Spacing & Typography */
+.fh-section { padding: 3.4rem 0; }
+
+.fh-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 1.8rem;
+}
+
+.fh-section-head h2 {
+    font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+    font-weight: 800;
+}
+
+.fh-section-head p {
+    color: var(--text-secondary);
+    max-width: 540px;
+}
+
+/* Bento Storytelling Grid (Varied Sizes) */
+.fh-bento-showcase {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+}
+
+.fh-bento-card {
+    padding: 1.45rem;
+    border-radius: var(--radius-xl);
+}
+
+.span-7 { grid-column: span 7; }
+.span-5 { grid-column: span 5; }
+.span-4 { grid-column: span 4; }
+.span-8 { grid-column: span 8; }
+
+.fh-feature-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: var(--fh-soft);
+    color: var(--fh-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.9rem;
+}
+
+/* Interactive 6-Step Workflow Pipeline */
+.fh-workflow-rail {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+}
+
+.fh-workflow-step {
+    padding: 1.15rem 1rem;
+    border-radius: var(--radius-lg);
+    text-align: left;
+    cursor: pointer;
+}
+
+.fh-workflow-step.active {
+    background: var(--lg-elevated-bg);
+    border-color: var(--fh-accent);
+}
+
+.fh-step-index {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--fh-soft);
+    color: var(--fh-accent);
+    font-weight: 800;
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.fh-workflow-step.active .fh-step-index {
+    background: var(--fh-accent);
+    color: #FFFFFF;
+}
+
+html[data-theme="dark"] .fh-workflow-step.active .fh-step-index { color: #061021; }
+
+/* Role Experience Switch */
+.fh-role-panel {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 24px;
+    padding: 1.75rem;
+    border-radius: var(--radius-2xl);
+    align-items: center;
+}
+
+/* Light vs Dark Wallpaper Showcase */
+.fh-theme-pair {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.fh-theme-demo-card {
+    padding: 1.5rem;
+    border-radius: var(--radius-2xl);
+    position: relative;
+    overflow: hidden;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.fh-theme-demo-light {
+    background-image: linear-gradient(150deg, rgba(248, 251, 255, 0.72), rgba(224, 236, 250, 0.56)), url('../wallpapers/alpine-dawn.jpg');
+    background-size: cover;
+    background-position: center;
+    color: #17263D;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.fh-theme-demo-dark {
+    background-image: linear-gradient(150deg, rgba(16, 30, 54, 0.72), rgba(8, 15, 28, 0.78)), url('../wallpapers/midnight-landscape.jpg');
+    background-size: cover;
+    background-position: center;
+    color: #F0F5FF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Footer */
+.fh-footer {
+    margin-top: 2rem;
+    padding: 2.2rem 0 2.6rem;
+}
+
+.fh-footer-card {
+    padding: 2rem;
+    border-radius: var(--radius-2xl);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 24px;
+}
+
+.fh-footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+.fh-footer-links a:hover { color: var(--fh-accent); }
+
+/* Responsive */
+@media (max-width: 1020px) {
+    .fh-hero-grid,
+    .fh-role-panel { grid-template-columns: 1fr; }
+    .fh-workflow-rail { grid-template-columns: repeat(3, 1fr); }
+    .span-7, .span-5, .span-4, .span-8 { grid-column: span 12; }
+    .fh-footer-card { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 820px) {
+    .fh-nav-links,
+    .fh-nav-actions .btn { display: none; }
+    .fh-mobile-menu-btn { display: inline-flex; }
+    .fh-stage-body,
+    .fh-theme-pair,
+    .fh-footer-card { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+    .fh-workflow-rail { grid-template-columns: repeat(2, 1fr); }
+    .fh-hero-card { padding: 1.35rem; }
+}

@@ -1,0 +1,15 @@
+# Local configuration & secrets (never commit environment overrides or keys)
+includes/config.local.php
+*.key
+.env
+
+# Uploaded encrypted receipts & runtime files (keep .htaccess rule)
+uploads/*
+!uploads/.htaccess
+
+# Logs, temporary backups & OS artifacts
+*.log
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
