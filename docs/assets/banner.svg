@@ -1,0 +1,213 @@
+<svg width="1280" height="400" viewBox="0 0 1280 400" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finance Hub — Every expense. Every branch. One intelligent workspace.">
+  <defs>
+    <!-- Deep atmospheric obsidian-alpine backdrop -->
+    <linearGradient id="fhCanvasBg" x1="0" y1="0" x2="1280" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07111E"/>
+      <stop offset="48%" stop-color="#0B192E"/>
+      <stop offset="100%" stop-color="#091526"/>
+    </linearGradient>
+
+    <!-- Atmospheric light blooms -->
+    <radialGradient id="fhAuraBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 75) rotate(24) scale(520 300)">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0EA5E9" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#07111E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fhAuraCyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1030 125) rotate(145) scale(460 320)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#0284C7" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#091526" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fhAuraEmerald" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(860 365) rotate(-18) scale(360 190)">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#091526" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle glass rim gradients -->
+    <linearGradient id="fhOuterFrameStroke" x1="0" y1="0" x2="1280" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="50%" stop-color="#7DD3FC" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="fhGlassFill" x1="720" y1="68" x2="1196" y2="328" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.13"/>
+      <stop offset="55%" stop-color="#E0F2FE" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="fhGlassPillFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A5F" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0F2340" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="fhGlassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="50%" stop-color="#7DD3FC" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <!-- Brand emblem & chart gradients -->
+    <linearGradient id="fhMarkHex" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="fhCurveStroke" x1="762" y1="226" x2="1138" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="fhCurveArea" x1="950" y1="128" x2="950" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="fhRingStroke" x1="0" y1="0" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+
+    <!-- Soft coordinate dot matrix pattern -->
+    <pattern id="fhDotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#94A3B8" fill-opacity="0.18"/>
+    </pattern>
+
+    <!-- Soft drop shadow filter for glass layers -->
+    <filter id="fhGlassShadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#020817" flood-opacity="0.45"/>
+    </filter>
+    <filter id="fhChipShadow" x="-15%" y="-20%" width="130%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020817" flood-opacity="0.50"/>
+    </filter>
+  </defs>
+
+  <!-- Outer rounded banner shell -->
+  <rect x="2" y="2" width="1276" height="396" rx="26" fill="url(#fhCanvasBg)"/>
+  <rect x="2" y="2" width="1276" height="396" rx="26" fill="url(#fhDotGrid)"/>
+  <rect x="2" y="2" width="1276" height="396" rx="26" fill="url(#fhAuraBlue)"/>
+  <rect x="2" y="2" width="1276" height="396" rx="26" fill="url(#fhAuraCyan)"/>
+  <rect x="2" y="2" width="1276" height="396" rx="26" fill="url(#fhAuraEmerald)"/>
+
+  <!-- Atmospheric horizon arcs -->
+  <path d="M-40 315C210 245 470 365 760 285C1010 215 1170 265 1320 220" stroke="#7DD3FC" stroke-opacity="0.10" stroke-width="1.5"/>
+  <path d="M-20 345C240 275 510 385 810 308C1050 246 1185 288 1310 250" stroke="#34D399" stroke-opacity="0.08" stroke-width="1.2"/>
+
+  <!-- Outer specular border -->
+  <rect x="2.75" y="2.75" width="1274.5" height="394.5" rx="25.25" stroke="url(#fhOuterFrameStroke)" stroke-width="1.5"/>
+  <path d="M90 3.5H1190" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- LEFT COLUMN: Brand Mark, Headline, Tagline, Feature Pills -->
+  <g transform="translate(64, 58)">
+    <!-- Eyebrow Pill -->
+    <rect x="0" y="0" width="284" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.16"/>
+    <circle cx="16" cy="15" r="3.5" fill="#34D399"/>
+    <text x="28" y="19" fill="#CBD5E1" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" letter-spacing="1.2">BRANCH-WISE FINANCIAL GOVERNANCE</text>
+
+    <!-- Brand Mark + Title -->
+    <g transform="translate(0, 52)">
+      <!-- Glass emblem plaque -->
+      <rect x="0" y="2" width="62" height="62" rx="17" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.22"/>
+      <g transform="translate(10, 12) scale(1.16)">
+        <path d="M18 2.5L31 10V26L18 33.5L5 26V10L18 2.5Z"
+              fill="url(#fhMarkHex)" fill-opacity="0.24"
+              stroke="url(#fhMarkHex)" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M11 22.5L16.2 16.5L20.5 19.5L25.5 12.5"
+              stroke="#F8FAFC" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="11" cy="22.5" r="2.1" fill="#38BDF8"/>
+        <circle cx="16.2" cy="16.5" r="2.1" fill="#60A5FA"/>
+        <circle cx="20.5" cy="19.5" r="2.1" fill="#34D399"/>
+        <circle cx="25.5" cy="12.5" r="2.4" fill="#38BDF8"/>
+      </g>
+
+      <text x="80" y="45" fill="#F8FAFC" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="48" font-weight="800" letter-spacing="-1.2">Finance <tspan fill="#38BDF8">Hub</tspan></text>
+    </g>
+
+    <!-- Primary Tagline -->
+    <text x="0" y="156" fill="#E2E8F0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19.5" font-weight="500" letter-spacing="-0.2">Every expense. Every branch. One intelligent workspace.</text>
+    <text x="0" y="186" fill="#94A3B8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14.5" font-weight="400">Multi-branch expense workflows, budget guardrails, AES-256-GCM receipt encryption,</text>
+    <text x="0" y="207" fill="#94A3B8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14.5" font-weight="400">and real-time financial insights — built cleanly on PHP 8, MySQL, and Vanilla JS.</text>
+
+    <!-- Glass Capability Chips -->
+    <g transform="translate(0, 236)">
+      <rect x="0" y="0" width="142" height="32" rx="16" fill="#0F2340" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.28"/>
+      <text x="71" y="20" text-anchor="middle" fill="#BAE6FD" font-family="'Inter', -apple-system, sans-serif" font-size="12" font-weight="600">Liquid Glass UI</text>
+
+      <rect x="152" y="0" width="154" height="32" rx="16" fill="#0F2340" fill-opacity="0.72" stroke="#34D399" stroke-opacity="0.28"/>
+      <text x="229" y="20" text-anchor="middle" fill="#A7F3D0" font-family="'Inter', -apple-system, sans-serif" font-size="12" font-weight="600">AES-256-GCM Vault</text>
+
+      <rect x="316" y="0" width="128" height="32" rx="16" fill="#0F2340" fill-opacity="0.72" stroke="#60A5FA" stroke-opacity="0.28"/>
+      <text x="380" y="20" text-anchor="middle" fill="#DBEAFE" font-family="'Inter', -apple-system, sans-serif" font-size="12" font-weight="600">RFC 6238 2FA</text>
+
+      <rect x="454" y="0" width="134" height="32" rx="16" fill="#0F2340" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <text x="521" y="20" text-anchor="middle" fill="#E2E8F0" font-family="'Inter', -apple-system, sans-serif" font-size="12" font-weight="600">PHP 8 &amp; MySQL</text>
+    </g>
+  </g>
+
+  <!-- RIGHT COLUMN: Floating Liquid Glass UI Composition -->
+  <g filter="url(#fhGlassShadow)">
+    <!-- Back Glass Plane: Consolidated Branch Ledger -->
+    <rect x="720" y="54" width="468" height="270" rx="22" fill="url(#fhGlassFill)" stroke="url(#fhGlassRim)" stroke-width="1.3"/>
+    <!-- Specular card rim highlight -->
+    <path d="M746 55.2H1162" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Card Header -->
+    <text x="748" y="88" fill="#F8FAFC" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="15" font-weight="700">Branch Spend &amp; Budget Posture</text>
+    <text x="748" y="106" fill="#94A3B8" font-family="'Inter', sans-serif" font-size="11.5">Trailing cadence &amp; threshold telemetry</text>
+
+    <!-- Status Pill inside main card -->
+    <rect x="1062" y="72" width="102" height="24" rx="12" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.35"/>
+    <circle cx="1076" cy="84" r="3" fill="#34D399"/>
+    <text x="1085" y="88" fill="#A7F3D0" font-family="'Inter', sans-serif" font-size="10.5" font-weight="600">Policy Guard</text>
+
+    <!-- Chart Gridlines -->
+    <line x1="748" y1="142" x2="1160" y2="142" stroke="#FFFFFF" stroke-opacity="0.08" stroke-dasharray="4 4"/>
+    <line x1="748" y1="180" x2="1160" y2="180" stroke="#FFFFFF" stroke-opacity="0.08" stroke-dasharray="4 4"/>
+    <line x1="748" y1="218" x2="1160" y2="218" stroke="#FFFFFF" stroke-opacity="0.08" stroke-dasharray="4 4"/>
+    <line x1="748" y1="252" x2="1160" y2="252" stroke="#FFFFFF" stroke-opacity="0.12"/>
+
+    <!-- Area + Curve -->
+    <path d="M748 230C790 226 815 198 852 204C892 210 924 166 966 170C1008 174 1038 144 1078 150C1112 155 1134 128 1160 124V252H748V230Z" fill="url(#fhCurveArea)"/>
+    <path d="M748 230C790 226 815 198 852 204C892 210 924 166 966 170C1008 174 1038 144 1078 150C1112 155 1134 128 1160 124" stroke="url(#fhCurveStroke)" stroke-width="2.8" stroke-linecap="round"/>
+
+    <!-- Data Nodes -->
+    <circle cx="852" cy="204" r="4" fill="#0B192E" stroke="#60A5FA" stroke-width="2.2"/>
+    <circle cx="966" cy="170" r="4" fill="#0B192E" stroke="#38BDF8" stroke-width="2.2"/>
+    <circle cx="1078" cy="150" r="4" fill="#0B192E" stroke="#38BDF8" stroke-width="2.2"/>
+    <circle cx="1160" cy="124" r="5" fill="#34D399" stroke="#F8FAFC" stroke-width="1.8"/>
+
+    <!-- Bottom Branch Bar Mini-indicators inside main card -->
+    <g transform="translate(748, 272)">
+      <text x="0" y="10" fill="#CBD5E1" font-family="'Inter', sans-serif" font-size="10.5" font-weight="600">North HQ</text>
+      <rect x="64" y="2" width="112" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.10"/>
+      <rect x="64" y="2" width="76" height="8" rx="4" fill="#38BDF8"/>
+
+      <text x="198" y="10" fill="#CBD5E1" font-family="'Inter', sans-serif" font-size="10.5" font-weight="600">West Hub</text>
+      <rect x="262" y="2" width="112" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.10"/>
+      <rect x="262" y="2" width="60" height="8" rx="4" fill="#34D399"/>
+
+      <text x="0" y="30" fill="#CBD5E1" font-family="'Inter', sans-serif" font-size="10.5" font-weight="600">South Ops</text>
+      <rect x="64" y="22" width="112" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.10"/>
+      <rect x="64" y="22" width="90" height="8" rx="4" fill="#60A5FA"/>
+    </g>
+  </g>
+
+  <!-- Overlapping Top-Right Floating Glass Widget: Budget Guard Ring -->
+  <g transform="translate(1018, 24)" filter="url(#fhChipShadow)">
+    <rect x="0" y="0" width="218" height="78" rx="18" fill="url(#fhGlassPillFill)" stroke="url(#fhGlassRim)" stroke-width="1.25"/>
+    <path d="M18 1.2H200" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Radial progress ring -->
+    <circle cx="38" cy="39" r="20" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="5"/>
+    <circle cx="38" cy="39" r="20" stroke="url(#fhRingStroke)" stroke-width="5" stroke-linecap="round" stroke-dasharray="92 126" transform="rotate(-90 38 39)"/>
+    <text x="38" y="43" text-anchor="middle" fill="#F8FAFC" font-family="'Inter', sans-serif" font-size="11" font-weight="700">73%</text>
+    <text x="72" y="33" fill="#F8FAFC" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="12.5" font-weight="700">Budget Allocation</text>
+    <text x="72" y="51" fill="#94A3B8" font-family="'Inter', sans-serif" font-size="11">Threshold warnings active</text>
+  </g>
+
+  <!-- Overlapping Bottom-Left Floating Glass Widget: Encrypted Vault & Audit -->
+  <g transform="translate(684, 294)" filter="url(#fhChipShadow)">
+    <rect x="0" y="0" width="268" height="76" rx="18" fill="url(#fhGlassPillFill)" stroke="url(#fhGlassRim)" stroke-width="1.25"/>
+    <path d="M18 1.2H250" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.2" stroke-linecap="round"/>
+    <rect x="16" y="18" width="40" height="40" rx="12" fill="#38BDF8" fill-opacity="0.15" stroke="#38BDF8" stroke-opacity="0.35"/>
+    <!-- Lock / Shield glyph -->
+    <path d="M36 27L44 30.5V36.5C44 41.2 40.6 45.3 36 46.8C31.4 45.3 28 41.2 28 36.5V30.5L36 27Z" stroke="#7DD3FC" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M33 37L35.2 39.2L39.5 34.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="68" y="34" fill="#F8FAFC" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="12.5" font-weight="700">Authenticated Vault &amp; Audit</text>
+    <text x="68" y="52" fill="#94A3B8" font-family="'Inter', sans-serif" font-size="11">Encrypted receipts · SHA-256 invites</text>
+  </g>
+</svg>
